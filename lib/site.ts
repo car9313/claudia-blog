@@ -36,6 +36,38 @@ export function resolveSiteUrl(raw: string | undefined): string {
 }
 
 /**
+ * Vercel injects `VERCEL_PROJECT_PRODUCTION_URL` and `VERCEL_URL` without a
+ * protocol, so they need one before they can serve as a canonical base.
+ */
+function hostToBaseUrl(host: string | undefined): string | undefined {
+  const value = host?.trim().replace(/\/+$/, "");
+  if (!value) return undefined;
+
+  return /^https?:\/\//i.test(value) ? value : `https://${value}`;
+}
+
+/**
+ * Base URL for every absolute link the site emits (canonical, Open Graph, RSS,
+ * sitemap). An explicit NEXT_PUBLIC_SITE_URL always wins. When it is absent the
+ * Vercel production domain is used, so a deploy never emits localhost
+ * canonicals; `VERCEL_URL` is last because it changes on every deployment.
+ */
+export function siteUrlFromEnvironment(
+  env: Record<string, string | undefined> = process.env,
+): string {
+  const explicit = env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (explicit) return resolveSiteUrl(explicit);
+
+  const fromVercel =
+    hostToBaseUrl(env.VERCEL_PROJECT_PRODUCTION_URL) ??
+    hostToBaseUrl(env.VERCEL_URL);
+
+  if (fromVercel) return resolveSiteUrl(fromVercel);
+
+  return LOCAL_SITE_URL;
+}
+
+/**
  * Single source of site metadata: every page, feed and sitemap reads it from
  * here instead of repeating strings.
  */
@@ -48,7 +80,7 @@ export const site = {
   locale: "es_AR",
   /** BCP 47 language tag, used by JSON-LD. */
   language: "es-AR",
-  url: resolveSiteUrl(process.env.NEXT_PUBLIC_SITE_URL),
+  url: siteUrlFromEnvironment(),
 } as const;
 
 /**

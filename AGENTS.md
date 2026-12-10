@@ -65,6 +65,14 @@ Quote the date (`date: "2026-01-08"`). An unquoted date is parsed by the YAML la
 validation runs, so an impossible value like `2026-02-31` is silently rolled over to `2026-03-03`
 instead of being rejected.
 
+## Site URL
+
+Absolute links (canonical, Open Graph, RSS, sitemap) come from `site.url` in `lib/site.ts`, resolved by
+`siteUrlFromEnvironment`: `NEXT_PUBLIC_SITE_URL` wins when set; otherwise the Vercel production domain
+(`VERCEL_PROJECT_PRODUCTION_URL`, then `VERCEL_URL`) is used, so a deploy never publishes localhost
+canonicals. Locally it falls back to `http://localhost:3000`. Set `NEXT_PUBLIC_SITE_URL` in Vercel only
+if you use a custom domain.
+
 ## Code style
 
 - `tsconfig.json` has `strict: true`. Keep it strict; prefer explicit types on public APIs and

@@ -205,3 +205,18 @@ canonical, OG and RSS URL points at localhost; (b) two in-article demo images st
 (route handlers are dynamic by default) with `Cache-Control: s-maxage=3600` rather than prerendered;
 (e) the markdown image extraction still sniffs raw HTML with regexes — T6 hardened the pipeline but did
 not rewrite that heuristic.
+
+L14 (user feedback, verbatim): "pero esta aplicacion ya esta desplegada en vercel , ademas quwe hiciste
+con las imagenes ?"
+→ The site is live on Vercel, so the `NEXT_PUBLIC_SITE_URL` note in L13 was not a deploy "must configure"
+task but a live regression: T8's `site.url` fell back to `http://localhost:3000` when the variable was
+unset, which would have published localhost canonicals, OG URLs, RSS links and sitemap entries.
+Fixed by `siteUrlFromEnvironment`: explicit `NEXT_PUBLIC_SITE_URL` wins, then
+`VERCEL_PROJECT_PRODUCTION_URL` (stable production domain), then `VERCEL_URL` (changes per deployment),
+then localhost only for local builds. `resolveSiteUrl` stays strict, so a malformed explicit value still
+fails loudly. 6 new tests (103 total).
+→ Images, factual answer: no user image was ever deleted. `public/` held only `favicon.ico`,
+`placeholder.svg`, five Next.js starter SVGs and `public/cache/highlighted.json`; only the starter SVGs
+and the stale JSON were removed, and `placeholder.svg` is still there. `/images/hero.jpg`,
+`/images/logo-small.png` and `/hero.jpg` are referenced by posts but never existed in any commit, so they
+404'd before this branch too.

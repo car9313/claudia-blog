@@ -10,6 +10,7 @@ import {
   resolveSiteUrl,
   serializeJsonLd,
   site,
+  siteUrlFromEnvironment,
 } from "./site";
 import type { Post } from "./posts.types";
 
@@ -57,6 +58,54 @@ describe("resolveSiteUrl", () => {
     expect(() => resolveSiteUrl("ftp://blog.example.com")).toThrow(
       /NEXT_PUBLIC_SITE_URL/,
     );
+  });
+});
+
+describe("siteUrlFromEnvironment", () => {
+  it("prefers an explicit NEXT_PUBLIC_SITE_URL over anything Vercel injects", () => {
+    expect(
+      siteUrlFromEnvironment({
+        NEXT_PUBLIC_SITE_URL: "https://blog.claudia.dev",
+        VERCEL_PROJECT_PRODUCTION_URL: "claudia-blog.vercel.app",
+        VERCEL_URL: "claudia-blog-abc123.vercel.app",
+      }),
+    ).toBe("https://blog.claudia.dev");
+  });
+
+  it("falls back to the Vercel production domain with an https scheme", () => {
+    expect(
+      siteUrlFromEnvironment({
+        VERCEL_PROJECT_PRODUCTION_URL: "claudia-blog.vercel.app",
+        VERCEL_URL: "claudia-blog-abc123.vercel.app",
+      }),
+    ).toBe("https://claudia-blog.vercel.app");
+  });
+
+  it("prefers the production domain over the per-deployment url", () => {
+    // VERCEL_URL changes on every deploy; a canonical must not.
+    expect(
+      siteUrlFromEnvironment({
+        VERCEL_URL: "claudia-blog-abc123.vercel.app",
+      }),
+    ).toBe("https://claudia-blog-abc123.vercel.app");
+  });
+
+  it("never emits a localhost canonical on Vercel", () => {
+    const onVercel = siteUrlFromEnvironment({
+      VERCEL_PROJECT_PRODUCTION_URL: "claudia-blog.vercel.app",
+    });
+
+    expect(onVercel).not.toContain("localhost");
+  });
+
+  it("uses localhost only when nothing is configured", () => {
+    expect(siteUrlFromEnvironment({})).toBe(LOCAL_SITE_URL);
+  });
+
+  it("still rejects a malformed explicit value", () => {
+    expect(() =>
+      siteUrlFromEnvironment({ NEXT_PUBLIC_SITE_URL: "not a url" }),
+    ).toThrow(/NEXT_PUBLIC_SITE_URL/);
   });
 });
 
