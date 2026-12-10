@@ -5,9 +5,10 @@ import matter from "gray-matter";
 import type { Post, PostSummary } from "./posts.types";
 import { categories } from "@/data/categories";
 import { revalidateTag, unstable_cache } from "next/cache";
-import { parseFrontmatter } from "./frontmatter";
+import { parseFrontmatter, PostValidationError } from "./frontmatter";
 
 const postsDirectory = path.join(process.cwd(), "content", "posts");
+const publicDirectory = path.join(process.cwd(), "public");
 
 /**
  * Lectura de un post desde el FS
@@ -15,7 +16,36 @@ const postsDirectory = path.join(process.cwd(), "content", "posts");
 async function parsePostFromFile(fileName: string): Promise<Post> {
   const fullPath = path.join(postsDirectory, fileName);
   const fileContents = await fs.readFile(fullPath, "utf8");
-  return parsePostFile(fileName, fileContents);
+  const post = parsePostFile(fileName, fileContents);
+
+  await assertCoverExists(fileName, post.image);
+
+  return post;
+}
+
+/**
+ * Un `image:` local tiene que existir en `public/`. Sin esto, un typo en el
+ * frontmatter deja una tarjeta rota en producción sin que nadie se entere.
+ * Las URLs externas y el placeholder se saltan la comprobación.
+ */
+export async function assertCoverExists(
+  fileName: string,
+  image: string | undefined,
+  publicDir: string = publicDirectory,
+): Promise<void> {
+  if (!image || /^https?:\/\//i.test(image) || image.startsWith("/placeholder")) {
+    return;
+  }
+
+  const relativePath = image.replace(/^\//, "").split("?")[0];
+
+  try {
+    await fs.access(path.join(publicDir, relativePath));
+  } catch {
+    throw new PostValidationError(fileName, [
+      `image points to a file that does not exist in public/: ${image}`,
+    ]);
+  }
 }
 
 /**

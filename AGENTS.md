@@ -58,6 +58,11 @@ Required: `title`, `excerpt`, `date` (`YYYY-MM-DD`), `category` (one of `data/ca
 `author`, `tags`.
 Optional: `image`, `readTime`, `published` (defaults to `true`).
 
+Covers live in `public/images/posts/` and are referenced as
+`image: "/images/posts/<slug>.jpg"`. A local `image` whose file is missing fails the build — a typo must
+not ship a broken card. When a post has no real cover, the card falls back to the post's generated Open
+Graph image, so nothing ever renders the shared `placeholder.svg` again.
+
 Frontmatter is validated at build time with zod (`lib/frontmatter.ts`). An invalid post fails the
 build with the file name and the offending field rather than silently using a placeholder value.
 

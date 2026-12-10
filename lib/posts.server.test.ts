@@ -19,6 +19,7 @@ vi.mock("next/cache", () => ({
 }));
 
 import {
+  assertCoverExists,
   computeReadTime,
   findPostInAll,
   getAllCategories,
@@ -196,6 +197,33 @@ Cuerpo.`;
     const raw = valid.replace("title: Un título", 'title: "  "');
 
     expect(() => parsePostFile("roto.md", raw)).toThrow(/title/);
+  });
+});
+
+describe("assertCoverExists", () => {
+  it("accepts an existing file under public/", async () => {
+    await expect(
+      assertCoverExists("a.md", "/placeholder.svg"),
+    ).resolves.toBeUndefined();
+  });
+
+  it("rejects a local cover that is not in public/", async () => {
+    await expect(
+      assertCoverExists("a.md", "/images/posts/no-existe.jpg"),
+    ).rejects.toThrow(/no-existe\.jpg/);
+    await expect(
+      assertCoverExists("a.md", "/images/posts/no-existe.jpg"),
+    ).rejects.toThrow(/a\.md/);
+  });
+
+  it("skips external urls, missing values and the placeholder", async () => {
+    await expect(
+      assertCoverExists("a.md", "https://images.unsplash.com/x.jpg"),
+    ).resolves.toBeUndefined();
+    await expect(assertCoverExists("a.md", undefined)).resolves.toBeUndefined();
+    await expect(
+      assertCoverExists("a.md", "/placeholder.svg?height=400"),
+    ).resolves.toBeUndefined();
   });
 });
 
