@@ -101,8 +101,10 @@ export function SearchDialog() {
                 </DialogHeader>
 
                 <div className="relative">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                    <label htmlFor="post-search-input" className="sr-only">Buscar posts</label>
                     <Input
+                        id="post-search-input"
                         placeholder="Buscar posts..."
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
@@ -116,7 +118,8 @@ export function SearchDialog() {
                             className="absolute right-1 top-1/2 transform -translate-y-1/2 h-8 w-8"
                             onClick={() => setQuery('')}
                         >
-                            <X className="h-4 w-4" />
+                            <X className="h-4 w-4" aria-hidden="true" />
+                            <span className="sr-only">Borrar búsqueda</span>
                         </Button>
                     )}
                 </div>

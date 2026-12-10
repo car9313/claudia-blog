@@ -523,6 +523,12 @@
   margin-bottom: 0;
 }
 
-.prose .code-block-wrapper pre code {
-  color: var(--shiki-color-text);
+/* Dos themes: shiki emite --shiki-light y --shiki-dark en cada token y el
+   toggle de tema decide cuál se aplica. */
+.prose .code-block-wrapper pre code span {
+  color: var(--shiki-light);
+}
+
+.dark .prose .code-block-wrapper pre code span {
+  color: var(--shiki-dark);
 }

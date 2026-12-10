@@ -9,6 +9,12 @@ import {
   getRelatedPosts,
 } from "@/lib/posts.server";
 import { processMarkdownToReact } from "@/lib/markdown";
+import {
+  buildBlogPostingJsonLd,
+  postSocialImage,
+  serializeJsonLd,
+  site,
+} from "@/lib/site";
 import { Badge } from "@/components/ui/badge";
 import { RelatedPosts } from "@/components/related-posts";
 import { Calendar, User, Clock, ArrowLeft, ArrowRight } from "lucide-react";
@@ -29,7 +35,35 @@ export async function generateMetadata({
   const all = await getAllPostsCached();
   const post = all.find((p) => p.slug === slug);
   if (!post) return { title: "Post no encontrado" };
-  return { title: `${post.title} - DevBlog`, description: post.excerpt };
+
+  const url = `/blog/${post.slug}`;
+  const image = postSocialImage(post);
+
+  return {
+    // The layout's title template appends the site name.
+    title: post.title,
+    description: post.excerpt,
+    alternates: { canonical: url },
+    openGraph: {
+      type: "article",
+      title: post.title,
+      description: post.excerpt,
+      url,
+      siteName: site.name,
+      locale: site.locale,
+      publishedTime: post.dateRaw,
+      modifiedTime: post.dateRaw,
+      authors: [post.author],
+      tags: post.tags,
+      images: [{ url: image, alt: post.title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: post.title,
+      description: post.excerpt,
+      images: [image],
+    },
+  };
 }
 
 export default async function BlogPostPage({ params }: BlogPostPageProps) {
@@ -40,7 +74,10 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   if (!post) notFound();
 
   const readingTime = Math.ceil(post.content.split(/\s+/).length / 200);
-  
+
+  // `<` is escaped so a post title can never close the script tag.
+  const jsonLd = serializeJsonLd(buildBlogPostingJsonLd(post));
+
   const [prevNext, relatedPosts, content] = await Promise.all([
     getPrevNextPost(post.slug),
     getRelatedPosts(post),
@@ -51,6 +88,10 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
   return (
     <div className="container py-12 mx-auto max-w-4xl px-6">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLd }}
+      />
       <article className="mx-auto">
         <header className="mb-16 space-y-6">
           <div className="flex flex-wrap gap-2">
