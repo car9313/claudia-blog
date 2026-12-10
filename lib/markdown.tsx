@@ -11,6 +11,7 @@ import remarkRehype from "remark-rehype";
 import rehypePrettyCode from "rehype-pretty-code";
 import rehypeReact from "rehype-react";
 import rehypeSanitize from "rehype-sanitize";
+import { bundledLanguages } from "shiki";
 
 import { jsx, jsxs, Fragment } from "react/jsx-runtime";
 
@@ -162,7 +163,7 @@ function toClassNameList(value: unknown): string[] {
   return [];
 }
 
-/* --- Types para rehype-react components --- */
+/* --- Tipos para rehype-react components --- */
 type RehypeImgProps = React.ImgHTMLAttributes<HTMLImageElement> & {
   "data-inline"?: boolean | "true" | "false";
   dataInline?: boolean | "true" | "false";
@@ -172,45 +173,139 @@ type PreProps = React.ComponentPropsWithoutRef<"pre"> & {
   children?: React.ReactNode;
 };
 
-/* --- Pipeline principal (Markdown -> ReactNode) --- */
-export async function processMarkdownToReact(
+/* --- Configuración del pipeline --- */
+
+const PRETTY_CODE_OPTIONS = {
+  defaultLang: "txt",
+  theme: { light: "github-light", dark: "github-dark" },
+};
+
+const REHYPE_REACT_OPTIONS = {
+  jsx,
+  jsxs,
+  Fragment,
+  components: {
+    img: (props: RehypeImgProps) => {
+      const rawInline = props["data-inline"] ?? props.dataInline ?? false;
+      const inline = rawInline === true || rawInline === "true";
+      return (
+        <BlogImage
+          src={String(props.src ?? "")}
+          alt={String(props.alt ?? "")}
+          width={props.width ? Number(props.width) : undefined}
+          height={props.height ? Number(props.height) : undefined}
+          inline={inline}
+        />
+      );
+    },
+    pre: (props: PreProps) => <CodeBlock {...props} />,
+  },
+};
+
+const LANGUAGE_CLASS = /^language-(.+)$/;
+
+/**
+ * Degradación por bloque: si shiki no conoce el lenguaje, el bloque se marca
+ * como `txt` en vez de hacer fallar el artículo entero.
+ */
+function normalizeCodeLanguages() {
+  return (tree: Node) => {
+    visit(tree as Parent, "element", (node: Node) => {
+      if (!isElement(node) || node.tagName !== "code") return;
+
+      const classes = toClassNameList(node.properties?.className);
+      const current = classes.find((c) => LANGUAGE_CLASS.test(c));
+      if (!current) return;
+
+      const language = current.replace(LANGUAGE_CLASS, "$1").toLowerCase();
+      if (language in bundledLanguages) return;
+
+      node.properties = {
+        ...node.properties,
+        className: classes.map((c) => (c === current ? "language-txt" : c)),
+      };
+    });
+  };
+}
+
+async function renderContent(
   content: string,
+  highlight: boolean,
 ): Promise<ReactNode> {
-  try {
-    const file = await unified()
+  if (highlight) {
+    const highlighted = await unified()
       .use(remarkParse)
       .use(remarkGfm)
       .use(remarkRehype, { allowDangerousHtml: true })
       .use(rehypeSanitize)
-      .use(rehypePrettyCode, {})
+      .use(normalizeCodeLanguages)
+      .use(rehypePrettyCode, PRETTY_CODE_OPTIONS)
       .use(extractImagesFromParagraphs)
-      .use(rehypeReact, {
-        jsx,
-        jsxs,
-        Fragment,
-        components: {
-          img: (props: RehypeImgProps) => {
-            const rawInline = props["data-inline"] ?? props.dataInline ?? false;
-            const inline = rawInline === true || rawInline === "true";
-            // passthrough props carefully (asegurando tipos)
-            return (
-              <BlogImage
-                src={String(props.src ?? "")}
-                alt={String(props.alt ?? "")}
-                width={props.width ? Number(props.width) : undefined}
-                height={props.height ? Number(props.height) : undefined}
-                inline={inline}
-              />
-            );
-          },
-          pre: (props: PreProps) => <CodeBlock {...props} />,
-        },
-      })
+      .use(rehypeReact, REHYPE_REACT_OPTIONS)
       .process(content);
 
-    return file.result as ReactNode;
-  } catch (error) {
-    console.error("Error procesando markdown:", error);
-    return <div className="prose">Error al procesar el contenido.</div>;
+    return highlighted.result as ReactNode;
   }
+
+  const plain = await unified()
+    .use(remarkParse)
+    .use(remarkGfm)
+    .use(remarkRehype, { allowDangerousHtml: true })
+    .use(rehypeSanitize)
+    .use(normalizeCodeLanguages)
+    .use(extractImagesFromParagraphs)
+    .use(rehypeReact, REHYPE_REACT_OPTIONS)
+    .process(content);
+
+  return plain.result as ReactNode;
+}
+
+/* --- Cache acotada: el mismo contenido no se re-parsea en cada render --- */
+const CACHE_LIMIT = 32;
+const markdownCache = new Map<string, Promise<ReactNode>>();
+
+function readCached(content: string): Promise<ReactNode> | undefined {
+  const hit = markdownCache.get(content);
+  if (!hit) return undefined;
+
+  // Refresca la recencia para que la evicción sea LRU aproximada.
+  markdownCache.delete(content);
+  markdownCache.set(content, hit);
+
+  return hit;
+}
+
+function writeCached(content: string, value: Promise<ReactNode>): void {
+  markdownCache.set(content, value);
+
+  while (markdownCache.size > CACHE_LIMIT) {
+    const oldest = markdownCache.keys().next().value;
+    if (oldest === undefined) break;
+    markdownCache.delete(oldest);
+  }
+}
+
+/* --- Pipeline principal (Markdown -> ReactNode) --- */
+export async function processMarkdownToReact(
+  content: string,
+): Promise<ReactNode> {
+  const cached = readCached(content);
+  if (cached) return cached;
+
+  const pending = renderContent(content, true)
+    .catch((error: unknown) => {
+      console.error(
+        "Falló el resaltado de markdown, se reintenta sin resaltado:",
+        error,
+      );
+      return renderContent(content, false);
+    })
+    .catch((error: unknown) => {
+      console.error("Error procesando markdown:", error);
+      return <div className="prose">Error al procesar el contenido.</div>;
+    });
+
+  writeCached(content, pending);
+
+  return pending;
 }

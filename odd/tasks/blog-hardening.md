@@ -135,3 +135,16 @@ L8 (decision, T4/T5): T4 and T5 ship in one commit because both changes live in
 `lib/posts.server.ts` (cache options and the search projection); separating them would require
 staging partial hunks of the same file. `PostSummary` was declared in the T3 commit.
 `revalidateTag` in Next 16 requires a second `profile` argument, so `revalidatePosts` passes `"max"`.
+
+L9 (evidence, T6, corrects the analysis): the claim that one bad fenced block destroys the whole post
+is NOT reproducible for an unknown language — the test `still renders the rest of the post when a code
+block cannot be highlighted` passes against the pre-fix pipeline, so `rehype-pretty-code` tolerates an
+unknown language and the whole-post error fallback is never reached that way. The fallback still exists
+for any other throw and no trigger was found for it. What T6 actually changed: unknown languages are
+normalised to `txt` before highlighting (defensive, pinned by a test), a throw now retries the pipeline
+without highlighting instead of returning the error string, dual light/dark shiki themes, a bounded
+memo cache for `processMarkdownToReact`, and the copy-text extraction. The old extraction read
+`children[0].props.children` and `String()`-ed it; for a highlighted block that child is itself a React
+element and the per-line `data-line` spans were never joined with newlines, so the copy source was
+inferred to be `[object Object]` or a run-together blob. That inference is not observed at runtime; the
+new behaviour is pinned by tests instead.

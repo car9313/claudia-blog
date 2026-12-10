@@ -1,34 +1,54 @@
+import React from "react";
 import { CopyButton } from "./copy-button";
 
-export function CodeBlock({ children, className, ...props }: any) {
-  // language: intenta varias fuentes: data-language, className, props['data-meta']...
-  let language = "text";
+type CodeBlockProps = React.ComponentPropsWithoutRef<"pre"> & {
+  children?: React.ReactNode;
+  "data-language"?: string;
+  "data-theme"?: string;
+};
 
-  // 1) rehype-pretty-code a veces pone data-language en properties
-  if (props?.["data-language"]) {
-    language = String(props["data-language"]);
-  } else if (className) {
-    // className puede ser string o array
-    const cls = Array.isArray(className) ? className.join(" ") : String(className);
-    const match = cls.match(/language-([\w-]+)/);
-    if (match) language = match[1];
-  } else if (props?.className) {
-    const cls = Array.isArray(props.className) ? props.className.join(" ") : String(props.className);
-    const match = cls.match(/language-([\w-]+)/);
-    if (match) language = match[1];
+/**
+ * Aplana un árbol de React a texto plano.
+ * rehype-pretty-code envuelve cada línea en un `<span data-line>`: al aplanar
+ * hay que reponer el salto de línea o el código copiado sale todo pegado.
+ */
+export function flattenText(node: React.ReactNode): string {
+  if (node === null || node === undefined || typeof node === "boolean") {
+    return "";
+  }
+  if (typeof node === "string") return node;
+  if (typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(flattenText).join("");
+
+  if (typeof node === "object" && "props" in node) {
+    const props = (node as { props?: { children?: React.ReactNode; [key: string]: unknown } })
+      .props;
+    const text = flattenText(props?.children);
+
+    return props && "data-line" in props ? `${text}\n` : text;
   }
 
-  // extraer texto del children de forma segura
-  let codeText = "";
-  if (typeof children === "string") {
-    codeText = children;
-  } else if (Array.isArray(children) && children.length > 0) {
-    // a menudo children es un elemento <code>{texto}</code>
-    const first = children[0];
-    codeText = first?.props?.children ?? "";
-  } else {
-    codeText = children?.props?.children ?? "";
-  }
+  return "";
+}
+
+/** Texto del código listo para copiar: aplanado y sin saltos de línea finales. */
+export function getCodeText(children: React.ReactNode): string {
+  return flattenText(children).replace(/\n+$/, "");
+}
+
+function getLanguage(className: CodeBlockProps["className"], props: CodeBlockProps): string {
+  if (props["data-language"]) return String(props["data-language"]);
+
+  const cls = Array.isArray(className)
+    ? className.join(" ")
+    : String(className ?? "");
+  const match = cls.match(/language-([\w-]+)/);
+
+  return match ? match[1] : "text";
+}
+
+export function CodeBlock({ children, className, ...props }: CodeBlockProps) {
+  const language = getLanguage(className, props);
 
   return (
     <div className="code-block-wrapper my-6">
@@ -36,7 +56,7 @@ export function CodeBlock({ children, className, ...props }: any) {
         <span className="code-block-language text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           {language}
         </span>
-        <CopyButton code={String(codeText)} />
+        <CopyButton code={getCodeText(children)} />
       </div>
       <pre className={className} {...props}>
         {children}
