@@ -101,6 +101,18 @@ and `AGENTS.md` is rewritten so the documented scripts match reality (see U2 in 
 | T9 | Content and taxonomy consistency, real cover images | S1, S3, S4-U9 | inline | `chore(content): align taxonomy and replace placeholder covers` |
 | T10 | Prune unused dependencies | S4-U10 | inline | `chore(deps): remove unused dependencies` |
 
+## Delivery
+
+10 commits on `chore/blog-hardening`, in three reviewable slices:
+
+| Slice | Tasks | Commits |
+|---|---|---|
+| PR 1 — data-layer correctness | T1–T5 | `5083f64`, `1244400`, `f5bc25e`, `49f61af` |
+| PR 2 — UX and SEO | T6–T8 | `86a7483`, `0f242b1`, `3aebbf5`, `9e1c7ce` |
+| PR 3 — content and cleanup | T9–T10 | `14b79db`, `a5b46e4` |
+
+Push, PR creation and merge are the user's decisions and were not performed.
+
 ## Log
 
 L1 (user, verbatim): "hola quiero que analices el proyecto"
@@ -179,3 +191,17 @@ the card now always renders a cover. Two in-article demo images inside `ejemplo-
 real asset exists for them, so they are left and reported. Author normalised from "Tu Nombre" to
 "Claudia" in 10 posts. `readTime` now comes from the body (200 wpm) instead of a hardcoded "5 min" and
 is rendered on the card.
+
+L13 (final verification): `pnpm test` 97 passed across 9 files, `pnpm typecheck` exit 0, `pnpm lint` 0
+problems (baseline was 9 errors), `pnpm build` exit 0 after removing 17 dependencies. Route smoke against
+a production server: `/`, `/categorias`, `/blog/ejemplo-post`, `/blog/guia-markdown`, `/sitemap.xml`,
+`/robots.txt`, `/rss.xml`, `/icon.svg`, `/apple-icon`, `/blog/ejemplo-post/opengraph-image` all serve,
+and an unknown slug returns 404.
+
+Known gaps left by design, not oversights: (a) `NEXT_PUBLIC_SITE_URL` must be set in the deploy or every
+canonical, OG and RSS URL points at localhost; (b) two in-article demo images still reference
+`/placeholder.svg`; (c) `public/favicon.ico` is still the Next.js starter icon, now shadowed by
+`app/icon.svg` — deleting it is a branding decision, not a bug fix; (d) `rss.xml` is served dynamic
+(route handlers are dynamic by default) with `Cache-Control: s-maxage=3600` rather than prerendered;
+(e) the markdown image extraction still sniffs raw HTML with regexes — T6 hardened the pipeline but did
+not rewrite that heuristic.
