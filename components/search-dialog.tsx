@@ -3,7 +3,7 @@
 import { useState, useRef, useCallback, startTransition, useEffect } from 'react'
 import { Search, X, Loader2, ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import type { Post } from '@/lib/posts.types'
+import type { PostSummary } from '@/lib/posts.types'
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card'
 import Link from 'next/link'
 import { useDebounce } from '@/hooks/use-debounce'
@@ -14,7 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 export function SearchDialog() {
     const [open, setOpen] = useState(false)
     const [query, setQuery] = useState('')
-    const [results, setResults] = useState<Post[]>([])
+    const [results, setResults] = useState<PostSummary[]>([])
     const [isLoading, setIsLoading] = useState(false)
     const [hasSearched, setHasSearched] = useState(false)
     const debouncedQuery = useDebounce(query, 500)
@@ -103,7 +103,7 @@ export function SearchDialog() {
                 <div className="relative">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                     <Input
-                        placeholder="Search for posts..."
+                        placeholder="Buscar posts..."
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                         className="pl-10 pr-10"
@@ -125,22 +125,22 @@ export function SearchDialog() {
                     {isLoading && (
                         <div className="flex items-center justify-center py-8">
                             <Loader2 className="h-6 w-6 animate-spin text-primary" />
-                            <span className="ml-2 text-muted-foreground">Searching...</span>
+                            <span className="ml-2 text-muted-foreground">Buscando...</span>
                         </div>
                     )}
 
                     {!isLoading && hasSearched && results.length === 0 && (
                         <div className="text-center py-8">
                             <Search className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                            <p className="text-muted-foreground">No se encontraron pots para &quot;{query}&quot;</p>
-                            <p className="text-sm text-muted-foreground mt-2">Intente buscar una palabra diferente</p>
+                            <p className="text-muted-foreground">No se encontraron posts para &quot;{query}&quot;</p>
+                            <p className="text-sm text-muted-foreground mt-2">Probá con otra palabra</p>
                         </div>
                     )}
 
                     {!isLoading && !hasSearched && (
                         <div className="text-center py-8">
                             <Search className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                            <p className="text-muted-foreground">Start typing to search for posts</p>
+                            <p className="text-muted-foreground">Empezá a escribir para buscar posts</p>
                         </div>
                     )}
 

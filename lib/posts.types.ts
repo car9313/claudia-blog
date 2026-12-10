@@ -6,11 +6,19 @@ export interface Post {
     excerpt: string
     content: string
     category: string
-    author?: string
+    author: string
     tags: string[]
     readTime: string
     date: string
-    dateRaw?: string
+    dateRaw: string
     published: boolean
     image?: string
 }
+
+/**
+ * Proyección liviana para listados y búsqueda: nunca incluye `content`.
+ */
+export type PostSummary = Pick<
+    Post,
+    "id" | "slug" | "title" | "excerpt" | "category" | "author" | "tags" | "readTime" | "date" | "dateRaw" | "image"
+>
