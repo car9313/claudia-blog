@@ -22,6 +22,19 @@ async function parsePostFromFile(fileName: string): Promise<Post> {
  * Parseo puro: nombre de archivo + contenido crudo -> Post.
  * Exportado para poder testearlo sin tocar el filesystem.
  */
+const WORDS_PER_MINUTE = 200;
+
+/**
+ * Estimación de lectura a partir del cuerpo. Se usa cuando el frontmatter no
+ * declara `readTime`, para no mostrar un "5 min" fijo que no dice nada.
+ */
+export function computeReadTime(content: string): string {
+  const words = content.trim().split(/\s+/).filter(Boolean).length;
+  const minutes = Math.max(1, Math.round(words / WORDS_PER_MINUTE));
+
+  return `${minutes} min`;
+}
+
 export function parsePostFile(fileName: string, fileContents: string): Post {
   const slug = fileName.replace(/\.md$/, "");
   const { data, content } = matter(fileContents);
@@ -39,7 +52,7 @@ export function parsePostFile(fileName: string, fileContents: string): Post {
     category: frontmatter.category,
     author: frontmatter.author,
     tags: frontmatter.tags,
-    readTime: frontmatter.readTime ?? "5 min",
+    readTime: frontmatter.readTime ?? computeReadTime(content),
     date: formatted,
     dateRaw: frontmatter.date,
     published: frontmatter.published !== false,
@@ -60,8 +73,7 @@ async function readAllPostsFromFS(): Promise<Post[]> {
 
 /**
  * Orden por fecha descendente (más reciente primero)
- */
-export function sortByDateDesc(posts: Post[]): Post[] {
+ */export function sortByDateDesc(posts: Post[]): Post[] {
   return [...posts].sort(
     (a, b) => new Date(b.dateRaw).getTime() - new Date(a.dateRaw).getTime(),
   );

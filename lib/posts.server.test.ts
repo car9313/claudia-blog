@@ -19,6 +19,7 @@ vi.mock("next/cache", () => ({
 }));
 
 import {
+  computeReadTime,
   findPostInAll,
   getAllCategories,
   getPostsByCategoryFromAll,
@@ -195,6 +196,53 @@ Cuerpo.`;
     const raw = valid.replace("title: Un título", 'title: "  "');
 
     expect(() => parsePostFile("roto.md", raw)).toThrow(/title/);
+  });
+});
+
+describe("computeReadTime", () => {
+  const words = (count: number) =>
+    Array.from({ length: count }, () => "palabra").join(" ");
+
+  it("never returns less than one minute", () => {
+    expect(computeReadTime("")).toBe("1 min");
+    expect(computeReadTime("unas pocas palabras")).toBe("1 min");
+  });
+
+  it("rounds to the nearest minute at 200 words per minute", () => {
+    expect(computeReadTime(words(200))).toBe("1 min");
+    expect(computeReadTime(words(400))).toBe("2 min");
+    expect(computeReadTime(words(1000))).toBe("5 min");
+  });
+
+  it("prefers the frontmatter readTime when it is declared", () => {
+    const raw = `---
+title: T
+excerpt: E
+date: 2026-01-08
+category: React
+author: Claudia
+tags: [react]
+readTime: 12 min
+---
+
+${words(2000)}`;
+
+    expect(parsePostFile("a.md", raw).readTime).toBe("12 min");
+  });
+
+  it("estimates from the body when readTime is not declared", () => {
+    const raw = `---
+title: T
+excerpt: E
+date: 2026-01-08
+category: React
+author: Claudia
+tags: [react]
+---
+
+${words(400)}`;
+
+    expect(parsePostFile("a.md", raw).readTime).toBe("2 min");
   });
 });
 

@@ -39,6 +39,8 @@ const PostCardComponent = ({ post }: PostCardProps) => {
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
                         <Calendar className="h-4 w-4 text-accent" />
                         <time dateTime={post.dateRaw ?? post.date}>{post.date}</time>
+                        <span aria-hidden="true">·</span>
+                        <span>{post.readTime} de lectura</span>
                     </div>
                     <CardTitle className="group-hover:text-primary transition-colors text-balance leading-tight line-clamp-2">
                         {post.title}
