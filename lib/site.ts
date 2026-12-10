@@ -85,6 +85,22 @@ export function postSocialImage(
 }
 
 /**
+ * Cover for cards and the post hero, as a same-origin path so `next/image` can
+ * serve it without a remotePatterns entry. When the frontmatter has no real
+ * cover, this is the post's own generated Open Graph image — a real, per-post
+ * visual instead of a shared placeholder asset.
+ */
+export function postCoverImage(
+  post: Pick<Post, "slug" | "image">,
+): string {
+  if (post.image && !isPlaceholderImage(post.image)) {
+    return post.image;
+  }
+
+  return `/blog/${post.slug}/opengraph-image`;
+}
+
+/**
  * schema.org BlogPosting for a post, as a plain object so it can be serialised
  * and tested.
  */

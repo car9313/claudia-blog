@@ -4,8 +4,7 @@ date: "2024-01-20"
 excerpt: "Aprende todas las características de Markdown soportadas en este blog con ejemplos prácticos y casos de uso reales."
 category: "Tutorial"
 tags: ["markdown", "guia", "documentacion"]
-author: "Tu Nombre"
-image: "/placeholder.svg?height=400&width=800"
+author: "Claudia"
 ---
 
 # Guía Completa de Markdown

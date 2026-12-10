@@ -4,8 +4,7 @@ date: "2026-01-22"
 excerpt: "Explicación detallada del componente SafeImage: propósito, estados y reutilización"
 category: "Next.js"
 tags: [nextjs,image,responsive,components]
-author: "Tu Nombre"
-image: "/placeholder.svg?height=400&width=800"
+author: "Claudia"
 
 ---
 

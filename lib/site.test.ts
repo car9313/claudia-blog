@@ -5,6 +5,7 @@ import {
   buildBlogPostingJsonLd,
   escapeXml,
   LOCAL_SITE_URL,
+  postCoverImage,
   postSocialImage,
   resolveSiteUrl,
   serializeJsonLd,
@@ -196,5 +197,25 @@ describe("escapeXml", () => {
   it("escapes the ampersand first", () => {
     // A naive replace order would turn `&lt;` into `&amp;lt;`.
     expect(escapeXml("&lt;")).toBe("&amp;lt;");
+  });
+});
+
+describe("postCoverImage", () => {
+  it("returns the real cover as a same-origin path", () => {
+    expect(postCoverImage(makePost({ image: "/images/cover.png" }))).toBe(
+      "/images/cover.png",
+    );
+  });
+
+  it("falls back to the generated Open Graph route when there is no cover", () => {
+    expect(postCoverImage(makePost({ image: undefined }))).toBe(
+      "/blog/mi-post/opengraph-image",
+    );
+  });
+
+  it("treats a placeholder cover as no cover", () => {
+    expect(
+      postCoverImage(makePost({ image: "/placeholder.svg?height=400" })),
+    ).toBe("/blog/mi-post/opengraph-image");
   });
 });

@@ -4,8 +4,7 @@ date: "2024-01-10"
 excerpt: "Aprende a usar tipos condicionales en TypeScript para crear tipos más flexibles y seguros en tus aplicaciones."
 category: "TypeScript"
 tags: ["typescript", "tipos", "programacion"]
-author: "Tu Nombre"
-image: "/placeholder.svg?height=400&width=800"
+author: "Claudia"
 ---
 
 # TypeScript Avanzado: Tipos Condicionales

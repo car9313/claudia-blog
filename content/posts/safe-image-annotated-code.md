@@ -4,8 +4,7 @@ date: "2026-01-22"
 excerpt: "Código completo de `components/safe-image.tsx` con comentarios explicativos por línea/bloque"
 category: "Next.js"
 tags: [nextjs,image,responsive,annotated]
-author: "Tu Nombre"
-image: "/placeholder.svg?height=400&width=800"
+author: "Claudia"
 ---
 
 # SafeImage — código completo anotado

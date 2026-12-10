@@ -157,3 +157,25 @@ itself a `<span>`, so `anchor.closest("span")` returned the anchor and inline ov
 all. Also in T7: `AnimatePresence`/`exit` was removed from the grid so the post-hydration collapse
 does not exit-animate away seven server-rendered cards; `post-card` passes `unoptimized` only for
 `.svg` sources, which T9 makes moot once the placeholder covers are gone.
+
+L11 (evidence, T8): verified against a real production build on port 3211, not just unit tests:
+sitemap.xml serves 16 `<url>` entries, robots.txt serves sitemap + host, rss.xml returns
+`application/rss+xml` with 14 `<item>`s and absolute links, `/blog/ejemplo-post/opengraph-image`
+returns 200 `image/png` (118 KB, valid PNG magic), `/apple-icon` returns 200 `image/png`, and the post
+HTML carries the canonical link, the BlogPosting JSON-LD and shiki's `--shiki`/`--shiki-dark` token
+variables. Port 3000 was occupied by a process outside this session (PID 11820), so verification used
+a separate port instead of killing it. `NEXT_PUBLIC_SITE_URL` is unset here, so every absolute URL
+resolves to `http://localhost:3000`; the deploy must set it or canonicals/OG/RSS will be wrong.
+Messy evidence along the way: `pnpm start -- -p 3210` makes `next start` treat `-p` as the project
+directory (use `pnpm exec next start -p <port>`), and curl needs `--max-time` or a dead server hangs
+the job.
+
+L12 (decision, T9): the placeholder covers are replaced with each post's own generated Open Graph
+image rather than with invented stock photos, since S2 already required that route. 12 files lost their
+`image: "/placeholder.svg?..."` line; `ejemplo-post.md` keeps its real Unsplash cover. `postCoverImage`
+returns a same-origin path (the OG route) so `next/image` serves it without a remotePatterns entry, and
+the card now always renders a cover. Two in-article demo images inside `ejemplo-imagen-externa.md` and
+`guia-markdown.md` still point at `/placeholder.svg`; they are the subject matter of those posts and no
+real asset exists for them, so they are left and reported. Author normalised from "Tu Nombre" to
+"Claudia" in 10 posts. `readTime` now comes from the body (200 wpm) instead of a hardcoded "5 min" and
+is rendered on the card.
