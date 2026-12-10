@@ -4,8 +4,7 @@ date: "2026-01-22"
 excerpt: "Causa, diagnóstico y soluciones para errores de hidratación relacionados con fechas en Next.js"
 category: "Next.js"
 tags: [nextjs,ssr,hydration,date]
-author: "Tu Nombre"
-image: "/placeholder.svg?height=400&width=800"
+author: "Claudia"
 ---
 
 # Por qué las fechas rompen la hidratación en Next.js (y cómo solucionarlo)

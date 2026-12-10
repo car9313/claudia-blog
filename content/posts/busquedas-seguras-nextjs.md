@@ -4,8 +4,7 @@ date: "2026-01-08"
 excerpt: "Búsquedas seguras en Next.js: Client Components, Server Actions, API Routes y control de concurrencia"
 category: "Next.js"
 tags: [nextjs,server-actions,debounce, useRef]
-author: "Tu Nombre"
-image: "/placeholder.svg?height=400&width=800"
+author: "Claudia"
 ---
 
 # Búsquedas seguras en Next.js: Client Components, Server Actions, API Routes y control de concurrencia

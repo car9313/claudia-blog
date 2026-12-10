@@ -101,6 +101,18 @@ and `AGENTS.md` is rewritten so the documented scripts match reality (see U2 in 
 | T9 | Content and taxonomy consistency, real cover images | S1, S3, S4-U9 | inline | `chore(content): align taxonomy and replace placeholder covers` |
 | T10 | Prune unused dependencies | S4-U10 | inline | `chore(deps): remove unused dependencies` |
 
+## Delivery
+
+10 commits on `chore/blog-hardening`, in three reviewable slices:
+
+| Slice | Tasks | Commits |
+|---|---|---|
+| PR 1 — data-layer correctness | T1–T5 | `5083f64`, `1244400`, `f5bc25e`, `49f61af` |
+| PR 2 — UX and SEO | T6–T8 | `86a7483`, `0f242b1`, `3aebbf5`, `9e1c7ce` |
+| PR 3 — content and cleanup | T9–T10 | `14b79db`, `a5b46e4` |
+
+Push, PR creation and merge are the user's decisions and were not performed.
+
 ## Log
 
 L1 (user, verbatim): "hola quiero que analices el proyecto"
@@ -157,3 +169,64 @@ itself a `<span>`, so `anchor.closest("span")` returned the anchor and inline ov
 all. Also in T7: `AnimatePresence`/`exit` was removed from the grid so the post-hydration collapse
 does not exit-animate away seven server-rendered cards; `post-card` passes `unoptimized` only for
 `.svg` sources, which T9 makes moot once the placeholder covers are gone.
+
+L11 (evidence, T8): verified against a real production build on port 3211, not just unit tests:
+sitemap.xml serves 16 `<url>` entries, robots.txt serves sitemap + host, rss.xml returns
+`application/rss+xml` with 14 `<item>`s and absolute links, `/blog/ejemplo-post/opengraph-image`
+returns 200 `image/png` (118 KB, valid PNG magic), `/apple-icon` returns 200 `image/png`, and the post
+HTML carries the canonical link, the BlogPosting JSON-LD and shiki's `--shiki`/`--shiki-dark` token
+variables. Port 3000 was occupied by a process outside this session (PID 11820), so verification used
+a separate port instead of killing it. `NEXT_PUBLIC_SITE_URL` is unset here, so every absolute URL
+resolves to `http://localhost:3000`; the deploy must set it or canonicals/OG/RSS will be wrong.
+Messy evidence along the way: `pnpm start -- -p 3210` makes `next start` treat `-p` as the project
+directory (use `pnpm exec next start -p <port>`), and curl needs `--max-time` or a dead server hangs
+the job.
+
+L12 (decision, T9): the placeholder covers are replaced with each post's own generated Open Graph
+image rather than with invented stock photos, since S2 already required that route. 12 files lost their
+`image: "/placeholder.svg?..."` line; `ejemplo-post.md` keeps its real Unsplash cover. `postCoverImage`
+returns a same-origin path (the OG route) so `next/image` serves it without a remotePatterns entry, and
+the card now always renders a cover. Two in-article demo images inside `ejemplo-imagen-externa.md` and
+`guia-markdown.md` still point at `/placeholder.svg`; they are the subject matter of those posts and no
+real asset exists for them, so they are left and reported. Author normalised from "Tu Nombre" to
+"Claudia" in 10 posts. `readTime` now comes from the body (200 wpm) instead of a hardcoded "5 min" and
+is rendered on the card.
+
+L13 (final verification): `pnpm test` 97 passed across 9 files, `pnpm typecheck` exit 0, `pnpm lint` 0
+problems (baseline was 9 errors), `pnpm build` exit 0 after removing 17 dependencies. Route smoke against
+a production server: `/`, `/categorias`, `/blog/ejemplo-post`, `/blog/guia-markdown`, `/sitemap.xml`,
+`/robots.txt`, `/rss.xml`, `/icon.svg`, `/apple-icon`, `/blog/ejemplo-post/opengraph-image` all serve,
+and an unknown slug returns 404.
+
+Known gaps left by design, not oversights: (a) `NEXT_PUBLIC_SITE_URL` must be set in the deploy or every
+canonical, OG and RSS URL points at localhost; (b) two in-article demo images still reference
+`/placeholder.svg`; (c) `public/favicon.ico` is still the Next.js starter icon, now shadowed by
+`app/icon.svg` — deleting it is a branding decision, not a bug fix; (d) `rss.xml` is served dynamic
+(route handlers are dynamic by default) with `Cache-Control: s-maxage=3600` rather than prerendered;
+(e) the markdown image extraction still sniffs raw HTML with regexes — T6 hardened the pipeline but did
+not rewrite that heuristic.
+
+L14 (user feedback, verbatim): "pero esta aplicacion ya esta desplegada en vercel , ademas quwe hiciste
+con las imagenes ?"
+→ The site is live on Vercel, so the `NEXT_PUBLIC_SITE_URL` note in L13 was not a deploy "must configure"
+task but a live regression: T8's `site.url` fell back to `http://localhost:3000` when the variable was
+unset, which would have published localhost canonicals, OG URLs, RSS links and sitemap entries.
+Fixed by `siteUrlFromEnvironment`: explicit `NEXT_PUBLIC_SITE_URL` wins, then
+`VERCEL_PROJECT_PRODUCTION_URL` (stable production domain), then `VERCEL_URL` (changes per deployment),
+then localhost only for local builds. `resolveSiteUrl` stays strict, so a malformed explicit value still
+fails loudly. 6 new tests (103 total).
+→ Images, factual answer: no user image was ever deleted. `public/` held only `favicon.ico`,
+`placeholder.svg`, five Next.js starter SVGs and `public/cache/highlighted.json`; only the starter SVGs
+and the stale JSON were removed, and `placeholder.svg` is still there. `/images/hero.jpg`,
+`/images/logo-small.png` and `/hero.jpg` are referenced by posts but never existed in any commit, so they
+404'd before this branch too.
+
+L15 (user decision, verbatim): "si no existe fotos puedes crear abstractas por categoría o dejarlas sin
+fotos hasta que exista la foto"
+→ Implemented abstract per-category covers, which satisfies both halves: no invented photo and no empty
+slot. `lib/covers.ts` holds a deterministic recipe per category (oklch hue + a distinct geometric pattern,
+from the project color system, so dark mode follows automatically); `components/category-cover.tsx` renders
+it as a decorative `aria-hidden` band, since the card already shows the title and the category badge.
+`hasRealCover(post)` (a type guard in `lib/site.ts`) decides between `next/image` and the abstract band,
+and `postCoverImage` keeps serving the generated OG route for social metadata only. When the user uploads
+a real cover the `image:` field wins with no further change. 8 new tests (112 total).

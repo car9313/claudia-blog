@@ -58,12 +58,26 @@ Required: `title`, `excerpt`, `date` (`YYYY-MM-DD`), `category` (one of `data/ca
 `author`, `tags`.
 Optional: `image`, `readTime`, `published` (defaults to `true`).
 
+Covers live in `public/images/posts/` and are referenced as
+`image: "/images/posts/<slug>.jpg"`. A local `image` whose file is missing fails the build — a typo must
+not ship a broken card. A post without a photo of its own gets a deterministic abstract cover derived
+from its category (`lib/covers.ts`, rendered by `components/category-cover.tsx`): never a shared
+placeholder, never a stock photo. The generated Open Graph image is used for social metadata only.
+
 Frontmatter is validated at build time with zod (`lib/frontmatter.ts`). An invalid post fails the
 build with the file name and the offending field rather than silently using a placeholder value.
 
 Quote the date (`date: "2026-01-08"`). An unquoted date is parsed by the YAML layer before
 validation runs, so an impossible value like `2026-02-31` is silently rolled over to `2026-03-03`
 instead of being rejected.
+
+## Site URL
+
+Absolute links (canonical, Open Graph, RSS, sitemap) come from `site.url` in `lib/site.ts`, resolved by
+`siteUrlFromEnvironment`: `NEXT_PUBLIC_SITE_URL` wins when set; otherwise the Vercel production domain
+(`VERCEL_PROJECT_PRODUCTION_URL`, then `VERCEL_URL`) is used, so a deploy never publishes localhost
+canonicals. Locally it falls back to `http://localhost:3000`. Set `NEXT_PUBLIC_SITE_URL` in Vercel only
+if you use a custom domain.
 
 ## Code style
 

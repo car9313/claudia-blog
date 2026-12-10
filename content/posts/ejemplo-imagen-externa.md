@@ -2,7 +2,7 @@
 title: "Ejemplo de Imágenes Locales y Externas"
 date: "2024-01-20"
 excerpt: "Demostrando el nuevo sistema de imágenes con soporte para URLs externas y manejo de errores."
-author: "Tu Nombre"
+author: "Claudia"
 category: "Tutorial"
 tags: ["imagenes", "tutorial", "markdown"]
 ---

@@ -5,9 +5,10 @@ import matter from "gray-matter";
 import type { Post, PostSummary } from "./posts.types";
 import { categories } from "@/data/categories";
 import { revalidateTag, unstable_cache } from "next/cache";
-import { parseFrontmatter } from "./frontmatter";
+import { parseFrontmatter, PostValidationError } from "./frontmatter";
 
 const postsDirectory = path.join(process.cwd(), "content", "posts");
+const publicDirectory = path.join(process.cwd(), "public");
 
 /**
  * Lectura de un post desde el FS
@@ -15,13 +16,55 @@ const postsDirectory = path.join(process.cwd(), "content", "posts");
 async function parsePostFromFile(fileName: string): Promise<Post> {
   const fullPath = path.join(postsDirectory, fileName);
   const fileContents = await fs.readFile(fullPath, "utf8");
-  return parsePostFile(fileName, fileContents);
+  const post = parsePostFile(fileName, fileContents);
+
+  await assertCoverExists(fileName, post.image);
+
+  return post;
+}
+
+/**
+ * Un `image:` local tiene que existir en `public/`. Sin esto, un typo en el
+ * frontmatter deja una tarjeta rota en producción sin que nadie se entere.
+ * Las URLs externas y el placeholder se saltan la comprobación.
+ */
+export async function assertCoverExists(
+  fileName: string,
+  image: string | undefined,
+  publicDir: string = publicDirectory,
+): Promise<void> {
+  if (!image || /^https?:\/\//i.test(image) || image.startsWith("/placeholder")) {
+    return;
+  }
+
+  const relativePath = image.replace(/^\//, "").split("?")[0];
+
+  try {
+    await fs.access(path.join(publicDir, relativePath));
+  } catch {
+    throw new PostValidationError(fileName, [
+      `image points to a file that does not exist in public/: ${image}`,
+    ]);
+  }
 }
 
 /**
  * Parseo puro: nombre de archivo + contenido crudo -> Post.
  * Exportado para poder testearlo sin tocar el filesystem.
  */
+const WORDS_PER_MINUTE = 200;
+
+/**
+ * Estimación de lectura a partir del cuerpo. Se usa cuando el frontmatter no
+ * declara `readTime`, para no mostrar un "5 min" fijo que no dice nada.
+ */
+export function computeReadTime(content: string): string {
+  const words = content.trim().split(/\s+/).filter(Boolean).length;
+  const minutes = Math.max(1, Math.round(words / WORDS_PER_MINUTE));
+
+  return `${minutes} min`;
+}
+
 export function parsePostFile(fileName: string, fileContents: string): Post {
   const slug = fileName.replace(/\.md$/, "");
   const { data, content } = matter(fileContents);
@@ -39,7 +82,7 @@ export function parsePostFile(fileName: string, fileContents: string): Post {
     category: frontmatter.category,
     author: frontmatter.author,
     tags: frontmatter.tags,
-    readTime: frontmatter.readTime ?? "5 min",
+    readTime: frontmatter.readTime ?? computeReadTime(content),
     date: formatted,
     dateRaw: frontmatter.date,
     published: frontmatter.published !== false,
@@ -60,8 +103,7 @@ async function readAllPostsFromFS(): Promise<Post[]> {
 
 /**
  * Orden por fecha descendente (más reciente primero)
- */
-export function sortByDateDesc(posts: Post[]): Post[] {
+ */export function sortByDateDesc(posts: Post[]): Post[] {
   return [...posts].sort(
     (a, b) => new Date(b.dateRaw).getTime() - new Date(a.dateRaw).getTime(),
   );

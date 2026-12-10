@@ -5,7 +5,6 @@ excerpt: "Segunda parte: opciones para eliminar el coste runtime del resaltado d
 category: "Performance"
 tags: ["nextjs", "shiki", "highlight", "performance"]
 author: "Claudia"
-image: "/placeholder.svg"
 ---
 
 # Optimización de rendimiento: tratamiento del resaltado de código (Shiki)

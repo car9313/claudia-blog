@@ -4,11 +4,14 @@ import {
   absoluteUrl,
   buildBlogPostingJsonLd,
   escapeXml,
+  hasRealCover,
   LOCAL_SITE_URL,
+  postCoverImage,
   postSocialImage,
   resolveSiteUrl,
   serializeJsonLd,
   site,
+  siteUrlFromEnvironment,
 } from "./site";
 import type { Post } from "./posts.types";
 
@@ -56,6 +59,54 @@ describe("resolveSiteUrl", () => {
     expect(() => resolveSiteUrl("ftp://blog.example.com")).toThrow(
       /NEXT_PUBLIC_SITE_URL/,
     );
+  });
+});
+
+describe("siteUrlFromEnvironment", () => {
+  it("prefers an explicit NEXT_PUBLIC_SITE_URL over anything Vercel injects", () => {
+    expect(
+      siteUrlFromEnvironment({
+        NEXT_PUBLIC_SITE_URL: "https://blog.claudia.dev",
+        VERCEL_PROJECT_PRODUCTION_URL: "claudia-blog.vercel.app",
+        VERCEL_URL: "claudia-blog-abc123.vercel.app",
+      }),
+    ).toBe("https://blog.claudia.dev");
+  });
+
+  it("falls back to the Vercel production domain with an https scheme", () => {
+    expect(
+      siteUrlFromEnvironment({
+        VERCEL_PROJECT_PRODUCTION_URL: "claudia-blog.vercel.app",
+        VERCEL_URL: "claudia-blog-abc123.vercel.app",
+      }),
+    ).toBe("https://claudia-blog.vercel.app");
+  });
+
+  it("prefers the production domain over the per-deployment url", () => {
+    // VERCEL_URL changes on every deploy; a canonical must not.
+    expect(
+      siteUrlFromEnvironment({
+        VERCEL_URL: "claudia-blog-abc123.vercel.app",
+      }),
+    ).toBe("https://claudia-blog-abc123.vercel.app");
+  });
+
+  it("never emits a localhost canonical on Vercel", () => {
+    const onVercel = siteUrlFromEnvironment({
+      VERCEL_PROJECT_PRODUCTION_URL: "claudia-blog.vercel.app",
+    });
+
+    expect(onVercel).not.toContain("localhost");
+  });
+
+  it("uses localhost only when nothing is configured", () => {
+    expect(siteUrlFromEnvironment({})).toBe(LOCAL_SITE_URL);
+  });
+
+  it("still rejects a malformed explicit value", () => {
+    expect(() =>
+      siteUrlFromEnvironment({ NEXT_PUBLIC_SITE_URL: "not a url" }),
+    ).toThrow(/NEXT_PUBLIC_SITE_URL/);
   });
 });
 
@@ -196,5 +247,37 @@ describe("escapeXml", () => {
   it("escapes the ampersand first", () => {
     // A naive replace order would turn `&lt;` into `&amp;lt;`.
     expect(escapeXml("&lt;")).toBe("&amp;lt;");
+  });
+});
+
+describe("hasRealCover", () => {
+  it("is true only when the post declares a cover of its own", () => {
+    expect(hasRealCover(makePost({ image: "/images/posts/a.jpg" }))).toBe(true);
+    expect(hasRealCover(makePost({ image: "https://x.test/y.jpg" }))).toBe(true);
+    expect(hasRealCover(makePost({ image: undefined }))).toBe(false);
+    expect(hasRealCover(makePost({ image: "/placeholder.svg" }))).toBe(false);
+    expect(
+      hasRealCover(makePost({ image: "/placeholder.svg?height=400" })),
+    ).toBe(false);
+  });
+});
+
+describe("postCoverImage", () => {
+  it("returns the real cover as a same-origin path", () => {
+    expect(postCoverImage(makePost({ image: "/images/cover.png" }))).toBe(
+      "/images/cover.png",
+    );
+  });
+
+  it("falls back to the generated Open Graph route when there is no cover", () => {
+    expect(postCoverImage(makePost({ image: undefined }))).toBe(
+      "/blog/mi-post/opengraph-image",
+    );
+  });
+
+  it("treats a placeholder cover as no cover", () => {
+    expect(
+      postCoverImage(makePost({ image: "/placeholder.svg?height=400" })),
+    ).toBe("/blog/mi-post/opengraph-image");
   });
 });

@@ -4,8 +4,7 @@ date: "2026-01-22"
 excerpt: "Explicación detallada por bloques de `components/safe-image.tsx`"
 category: "Next.js"
 tags: [nextjs,image,responsive,explanation]
-author: "Tu Nombre"
-image: "/placeholder.svg?height=400&width=800"
+author: "Claudia"
 ---
 
 # SafeImage: explicación por bloques

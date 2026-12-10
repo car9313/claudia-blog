@@ -5,7 +5,6 @@ excerpt: "Guía completa sobre cómo implementar infinite scroll de forma optimi
 category: "React"
 tags: ["react", "infinite-scroll", "performance", "intersection-observer", "user-experience"]
 author: "Claudia"
-image: "/placeholder.svg?height=400&width=800"
 readTime: "12 min"
 ---
 
