@@ -2,6 +2,7 @@ import { Metadata } from "next";
 import localFont from "next/font/local";
 import { ThemeProvider } from "@/components/theme-provider";
 import AnimatedBackground from "@/components/animated-background";
+import { site } from "@/lib/site";
 
 import "./globals.css";
 import Navbar from "../components/Navbar";
@@ -24,11 +25,29 @@ const geistMono = localFont({
   fallback: ["ui-monospace", "monospace"],
 });
 
-// Icons are provided by the file convention: app/icon.svg (light/dark aware).
+// Icons are provided by the file convention: app/icon.svg (light/dark aware)
+// and app/apple-icon.tsx (generated touch icon).
 export const metadata: Metadata = {
-  title: "DevBlog - Blog de Programación",
-  description:
-    "Blog personal sobre desarrollo web, React, TypeScript, Next.js y más",
+  metadataBase: new URL(site.url),
+  title: {
+    default: site.title,
+    template: `%s | ${site.name}`,
+  },
+  description: site.description,
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    locale: site.locale,
+    siteName: site.name,
+    title: site.title,
+    description: site.description,
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: site.title,
+    description: site.description,
+  },
 };
 
 export default function RootLayout({
