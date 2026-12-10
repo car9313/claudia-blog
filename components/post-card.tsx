@@ -4,7 +4,8 @@ import Image from 'next/image'
 import { ArrowRight, Calendar } from 'lucide-react'
 import { Badge } from './ui/badge'
 import { Post } from '@/lib/posts.types'
-import { postCoverImage } from '@/lib/site'
+import { hasRealCover } from '@/lib/site'
+import { CategoryCover } from './category-cover'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card'
 
 
@@ -20,14 +21,18 @@ const PostCardComponent = ({ post }: PostCardProps) => {
             <Card className="h-full transition-all duration-300 hover:shadow-2xl
        hover:shadow-primary/10 hover:-translate-y-2 hover:border-primary/50 overflow-hidden bg-linear-to-br from-card via-card to-muted/20">
                 <div className="overflow-hidden">
-                    <Image
-                        src={postCoverImage(post)}
-                        alt={post.title}
-                        width={800}
-                        height={400}
-                        sizes={CARD_IMAGE_SIZES}
-                        className="w-full h-52 object-cover transition-transform duration-500 group-hover:scale-110"
-                    />
+                    {hasRealCover(post) ? (
+                        <Image
+                            src={post.image}
+                            alt={post.title}
+                            width={800}
+                            height={400}
+                            sizes={CARD_IMAGE_SIZES}
+                            className="w-full h-52 object-cover transition-transform duration-500 group-hover:scale-110"
+                        />
+                    ) : (
+                        <CategoryCover category={post.category} />
+                    )}
                 </div>
                 <CardHeader className="p-3">
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">

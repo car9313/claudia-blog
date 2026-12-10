@@ -102,6 +102,14 @@ function isPlaceholderImage(image: string): boolean {
 }
 
 /**
+ * True when the post declares a cover of its own. A type guard so callers can
+ * read `post.image` without an assertion; `CategoryCover` handles the rest.
+ */
+export function hasRealCover(post: Pick<Post, "image">): post is { image: string } {
+  return Boolean(post.image && !isPlaceholderImage(post.image));
+}
+
+/**
  * Social image for a post: its real cover when it has one, otherwise the
  * generated Open Graph route.
  */
@@ -125,7 +133,7 @@ export function postSocialImage(
 export function postCoverImage(
   post: Pick<Post, "slug" | "image">,
 ): string {
-  if (post.image && !isPlaceholderImage(post.image)) {
+  if (hasRealCover(post)) {
     return post.image;
   }
 

@@ -4,6 +4,7 @@ import {
   absoluteUrl,
   buildBlogPostingJsonLd,
   escapeXml,
+  hasRealCover,
   LOCAL_SITE_URL,
   postCoverImage,
   postSocialImage,
@@ -246,6 +247,18 @@ describe("escapeXml", () => {
   it("escapes the ampersand first", () => {
     // A naive replace order would turn `&lt;` into `&amp;lt;`.
     expect(escapeXml("&lt;")).toBe("&amp;lt;");
+  });
+});
+
+describe("hasRealCover", () => {
+  it("is true only when the post declares a cover of its own", () => {
+    expect(hasRealCover(makePost({ image: "/images/posts/a.jpg" }))).toBe(true);
+    expect(hasRealCover(makePost({ image: "https://x.test/y.jpg" }))).toBe(true);
+    expect(hasRealCover(makePost({ image: undefined }))).toBe(false);
+    expect(hasRealCover(makePost({ image: "/placeholder.svg" }))).toBe(false);
+    expect(
+      hasRealCover(makePost({ image: "/placeholder.svg?height=400" })),
+    ).toBe(false);
   });
 });
 

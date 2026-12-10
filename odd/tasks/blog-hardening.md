@@ -220,3 +220,13 @@ fails loudly. 6 new tests (103 total).
 and the stale JSON were removed, and `placeholder.svg` is still there. `/images/hero.jpg`,
 `/images/logo-small.png` and `/hero.jpg` are referenced by posts but never existed in any commit, so they
 404'd before this branch too.
+
+L15 (user decision, verbatim): "si no existe fotos puedes crear abstractas por categoría o dejarlas sin
+fotos hasta que exista la foto"
+→ Implemented abstract per-category covers, which satisfies both halves: no invented photo and no empty
+slot. `lib/covers.ts` holds a deterministic recipe per category (oklch hue + a distinct geometric pattern,
+from the project color system, so dark mode follows automatically); `components/category-cover.tsx` renders
+it as a decorative `aria-hidden` band, since the card already shows the title and the category badge.
+`hasRealCover(post)` (a type guard in `lib/site.ts`) decides between `next/image` and the abstract band,
+and `postCoverImage` keeps serving the generated OG route for social metadata only. When the user uploads
+a real cover the `image:` field wins with no further change. 8 new tests (112 total).
