@@ -1,24 +1,22 @@
 import { Category } from "@/lib/category.types";
 
-export const categories: Category[] = [
-  {
-    id: 1,
-    name: "Performance",
-  },
-  {
-    id: 2,
-    name: "React",
-  },
-  {
-    id: 3,
-    name: "JavaScript",
-  },
-  {
-    id: 4,
-    name: "TypeScript",
-  },
-  {
-    id: 5,
-    name: "Next.js",
-  },
-];
+/**
+ * Taxonomía cerrada: es la única fuente válida para `category` en el
+ * frontmatter de un post. Agregar un nombre acá es lo que habilita una
+ * categoría nueva; cualquier otro valor rompe el build.
+ */
+export const categoryNames = [
+  "Performance",
+  "React",
+  "JavaScript",
+  "TypeScript",
+  "Next.js",
+  "Tutorial",
+] as const;
+
+export type CategoryName = (typeof categoryNames)[number];
+
+export const categories: Category[] = categoryNames.map((name, index) => ({
+  id: index + 1,
+  name,
+}));

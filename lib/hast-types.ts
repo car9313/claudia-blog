@@ -1,5 +1,6 @@
 // src/lib/hast-types.ts
 import type { Node, Parent, Literal } from "unist";
+import type { Properties } from "hast";
 
 /**
  * Tipos HAST/UNIST mínimos usados en el proyecto
@@ -19,21 +20,33 @@ export interface HastRaw extends Literal {
 export interface HastElement extends Parent {
   type: "element";
   tagName: string;
-  properties?: Record<string, any>;
+  properties?: Properties;
   children: HastNode[];
 }
 
-export type HastNode = HastElement | HastText | HastRaw | Node;
+export type HastNode = HastElement | HastText | HastRaw;
 
 /** Guards */
 export function isElement(node: Node | null | undefined): node is HastElement {
-  return Boolean(node && (node as any).type === "element" && typeof (node as any).tagName === "string");
+  return Boolean(
+    node &&
+      node.type === "element" &&
+      typeof (node as HastElement).tagName === "string",
+  );
 }
 
 export function isText(node: Node | null | undefined): node is HastText {
-  return Boolean(node && (node as any).type === "text" && typeof (node as any).value === "string");
+  return Boolean(
+    node &&
+      node.type === "text" &&
+      typeof (node as HastText).value === "string",
+  );
 }
 
 export function isRaw(node: Node | null | undefined): node is HastRaw {
-  return Boolean(node && ((node as any).type === "raw" || (node as any).type === "html") && typeof (node as any).value === "string");
+  return Boolean(
+    node &&
+      (node.type === "raw" || node.type === "html") &&
+      typeof (node as HastRaw).value === "string",
+  );
 }

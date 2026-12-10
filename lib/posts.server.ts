@@ -5,6 +5,7 @@ import matter from "gray-matter";
 import type { Post } from "./posts.types";
 import { categories } from "@/data/categories";
 import { unstable_cache } from "next/cache";
+import { parseFrontmatter } from "./frontmatter";
 
 const postsDirectory = path.join(process.cwd(), "content", "posts");
 
@@ -24,48 +25,37 @@ async function parsePostFromFile(fileName: string): Promise<Post> {
 export function parsePostFile(fileName: string, fileContents: string): Post {
   const slug = fileName.replace(/\.md$/, "");
   const { data, content } = matter(fileContents);
+  const frontmatter = parseFrontmatter(fileName, data);
 
-  const dateIso = data.date
-    ? new Date(data.date).toISOString().split("T")[0]
-    : new Date().toISOString().split("T")[0];
-  const [y, m, d] = dateIso.split("-");
+  const [y, m, d] = frontmatter.date.split("-");
   const formatted = `${d}/${m}/${y}`;
 
   return {
     id: slug,
     slug,
-    title: data.title || "Sin título",
-    excerpt: data.excerpt || "",
+    title: frontmatter.title,
+    excerpt: frontmatter.excerpt,
     content: content || "",
-    category: data.category || "General",
-    author: data.author || "Anónimo",
-    tags: data.tags || [],
-    readTime: data.readTime || "5 min",
+    category: frontmatter.category,
+    author: frontmatter.author,
+    tags: frontmatter.tags,
+    readTime: frontmatter.readTime ?? "5 min",
     date: formatted,
-    dateRaw: dateIso,
-    published: data.published !== false,
-    image: data.image,
+    dateRaw: frontmatter.date,
+    published: frontmatter.published !== false,
+    image: frontmatter.image,
   };
 }
 
 /**
- * Leer todos los posts desde FS
+ * Leer todos los posts desde FS.
+ * Un post inválido falla el build en vez de desaparecer silenciosamente.
  */
 async function readAllPostsFromFS(): Promise<Post[]> {
-  await fs.mkdir(postsDirectory, { recursive: true }).catch(() => {});
-  const filenames = await fs.readdir(postsDirectory).catch(() => []);
-  const posts: Post[] = [];
+  const filenames = await fs.readdir(postsDirectory);
+  const markdownFiles = filenames.filter((f) => f.endsWith(".md"));
 
-  for (const fileName of filenames.filter((f) => f.endsWith(".md"))) {
-    try {
-      const post = await parsePostFromFile(fileName);
-      posts.push(post);
-    } catch (err) {
-      console.error(`Error loading post ${fileName}:`, err);
-    }
-  }
-
-  return posts;
+  return Promise.all(markdownFiles.map((fileName) => parsePostFromFile(fileName)));
 }
 
 /**
@@ -73,9 +63,7 @@ async function readAllPostsFromFS(): Promise<Post[]> {
  */
 export function sortByDateDesc(posts: Post[]): Post[] {
   return [...posts].sort(
-    (a, b) =>
-      new Date(b.dateRaw as string).getTime() -
-      new Date(a.dateRaw as string).getTime(),
+    (a, b) => new Date(b.dateRaw).getTime() - new Date(a.dateRaw).getTime(),
   );
 }
 

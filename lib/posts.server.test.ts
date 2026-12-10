@@ -84,23 +84,104 @@ describe("parsePostFile", () => {
   it("honours an explicit published: false", () => {
     const raw = `---
 title: Borrador
+excerpt: Un borrador
+date: 2026-01-08
+category: React
+author: Claudia
+tags: [react]
 published: false
 ---
 `;
     expect(parsePostFile("a.md", raw).published).toBe(false);
   });
 
-  // The lenient defaults below are the behaviour T3 replaces with validation.
-  it("falls back to defaults when the frontmatter is incomplete", () => {
-    const post = parsePostFile("a.md", "---\ntitle: Sólo título\n---\n");
+  it("keeps image, readTime and published optional", () => {
+    const raw = `---
+title: Sólo lo obligatorio
+excerpt: Una descripción
+date: 2026-01-08
+category: React
+author: Claudia
+tags: [react]
+---
 
-    expect(post.excerpt).toBe("");
-    expect(post.category).toBe("General");
-    expect(post.author).toBe("Anónimo");
-    expect(post.tags).toEqual([]);
-    expect(post.readTime).toBe("5 min");
+Cuerpo.`;
+    const post = parsePostFile("a.md", raw);
+
     expect(post.image).toBeUndefined();
-    expect(post.dateRaw).toBe(new Date().toISOString().split("T")[0]);
+    expect(post.published).toBe(true);
+    expect(post.dateRaw).toBe("2026-01-08");
+  });
+});
+
+describe("frontmatter validation", () => {
+  const valid = `---
+title: Un título
+excerpt: Una descripción
+date: 2026-01-08
+category: React
+author: Claudia
+tags: [react]
+---
+
+Cuerpo.`;
+
+  function withoutField(field: string): string {
+    return valid
+      .split("\n")
+      .filter((line) => !line.startsWith(`${field}:`))
+      .join("\n");
+  }
+
+  it("names the file and the field when a required field is missing", () => {
+    expect(() => parsePostFile("roto.md", withoutField("title"))).toThrow(
+      /roto\.md/,
+    );
+    expect(() => parsePostFile("roto.md", withoutField("title"))).toThrow(
+      /title/,
+    );
+    expect(() => parsePostFile("roto.md", withoutField("excerpt"))).toThrow(
+      /excerpt/,
+    );
+    expect(() => parsePostFile("roto.md", withoutField("author"))).toThrow(
+      /author/,
+    );
+    expect(() => parsePostFile("roto.md", withoutField("tags"))).toThrow(
+      /tags/,
+    );
+  });
+
+  it("rejects an unparseable date instead of defaulting to today", () => {
+    const raw = valid.replace("date: 2026-01-08", "date: no-es-una-fecha");
+
+    expect(() => parsePostFile("roto.md", raw)).toThrow(/date/);
+  });
+
+  it("rejects an impossible calendar date", () => {
+    // Quoted on purpose: an unquoted invalid date is normalised by the YAML
+    // parser before validation can observe it.
+    const raw = valid.replace("date: 2026-01-08", 'date: "2026-02-31"');
+
+    expect(() => parsePostFile("roto.md", raw)).toThrow(/date/);
+  });
+
+  it("rejects a category outside the closed taxonomy and lists the valid ones", () => {
+    const raw = valid.replace("category: React", "category: Inventada");
+
+    expect(() => parsePostFile("roto.md", raw)).toThrow(/category/);
+    expect(() => parsePostFile("roto.md", raw)).toThrow(/React/);
+  });
+
+  it("rejects an empty tag list", () => {
+    const raw = valid.replace("tags: [react]", "tags: []");
+
+    expect(() => parsePostFile("roto.md", raw)).toThrow(/tags/);
+  });
+
+  it("rejects a blank required string", () => {
+    const raw = valid.replace("title: Un título", 'title: "  "');
+
+    expect(() => parsePostFile("roto.md", raw)).toThrow(/title/);
   });
 });
 
@@ -243,6 +324,7 @@ describe("getAllCategories", () => {
       "JavaScript",
       "TypeScript",
       "Next.js",
+      "Tutorial",
     ]);
   });
 });

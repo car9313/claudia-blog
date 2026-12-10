@@ -140,7 +140,7 @@ export function extractImagesFromParagraphs() {
             properties: {
               ...node.properties,
               className: [
-                ...(node.properties?.className || []),
+                ...toClassNameList(node.properties?.className),
                 "paragraph-with-images",
               ],
             },
@@ -150,6 +150,16 @@ export function extractImagesFromParagraphs() {
       },
     );
   };
+}
+
+/**
+ * `properties.className` en HAST puede ser string, array de string/number o
+ * booleano. Lo normalizamos a una lista de clases antes de extenderlo.
+ */
+function toClassNameList(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map((item) => String(item));
+  if (typeof value === "string") return value.split(/\s+/).filter(Boolean);
+  return [];
 }
 
 /* --- Types para rehype-react components --- */

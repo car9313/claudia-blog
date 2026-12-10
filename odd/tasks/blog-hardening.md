@@ -115,3 +115,18 @@ L4 (evidence, analysis turn): confirmed `lib/posts.server.ts:66` calls `unstable
 with no options object (no `revalidate`, no `tags`), and `lib/actions/searchPosts.ts:10` returns
 `Promise<Post[]>`, so `content` reaches the client. Working tree at start: `M app/globals.css`,
 `M app/layout.tsx`, `M pnpm-workspace.yaml`, `?? app/fonts/`, branch `dev`, no local commits.
+
+L5 (evidence, T1): `.atl/` is a tool-managed directory with its own `.gitignore`; it is not empty and
+it is not ours to delete, so T1 leaves it alone. `OPTIMIZACIONES.md` claims "Lint: 0 errores", which
+is false: baseline `pnpm lint` fails with 9 `no-explicit-any` errors (8 in `lib/hast-types.ts`, 1 in
+`components/code-block.tsx`). Both files are in T3/T6 scope, so lint only goes green at T6.
+
+L6 (decision, T3): two posts used categories outside the taxonomy, not one as the analysis said —
+`"Tutorial"` (`ejemplo-imagen-externa.md`) and `"Tutoriales"` (`guia-markdown.md`). Resolved by adding
+one canonical `Tutorial` category to `data/categories.ts` and normalising `"Tutoriales"` to it, rather
+than rewriting the author's intent into an unrelated technology category. Reversible: drop the entry
+and re-categorise the two posts.
+
+L7 (evidence, T3): an unquoted `date: 2026-02-31` is converted to a Date by the YAML layer before zod
+sees it, and JS rolls it to 2026-03-03. Impossible-date validation is therefore only observable for
+quoted dates; the test quotes it and `AGENTS.md` documents the rule.
