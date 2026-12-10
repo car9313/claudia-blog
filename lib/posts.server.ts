@@ -2,9 +2,9 @@
 import fs from "fs/promises";
 import path from "path";
 import matter from "gray-matter";
-import type { Post } from "./posts.types";
+import type { Post, PostSummary } from "./posts.types";
 import { categories } from "@/data/categories";
-import { unstable_cache } from "next/cache";
+import { revalidateTag, unstable_cache } from "next/cache";
 import { parseFrontmatter } from "./frontmatter";
 
 const postsDirectory = path.join(process.cwd(), "content", "posts");
@@ -68,12 +68,27 @@ export function sortByDateDesc(posts: Post[]): Post[] {
 }
 
 /**
- * Fuente de verdad cacheada (Next cache)
+ * Fuente de verdad cacheada (Next cache).
+ * Con tags + revalidate la entrada se puede invalidar sin esperar un deploy.
  */
-export const getAllPostsCached = unstable_cache(async (): Promise<Post[]> => {
-  const posts = (await readAllPostsFromFS()).filter((p) => p.published);
-  return sortByDateDesc(posts);
-}, ["all-posts"]);
+export const POSTS_CACHE_TAG = "posts";
+
+export const getAllPostsCached = unstable_cache(
+  async (): Promise<Post[]> => {
+    const posts = (await readAllPostsFromFS()).filter((p) => p.published);
+    return sortByDateDesc(posts);
+  },
+  ["all-posts"],
+  { tags: [POSTS_CACHE_TAG], revalidate: 60 },
+);
+
+/**
+ * Invalida la lista de posts. Llamar después de tocar content/posts/
+ * (script de dev, CMS o un futuro endpoint de publicación).
+ */
+export function revalidatePosts(): void {
+  revalidateTag(POSTS_CACHE_TAG, "max");
+}
 
 /**
  * Helpers puros sobre array de posts ya cargado
@@ -138,21 +153,46 @@ export function getAllCategories(): string[] {
 }
 
 /**
+ * Proyección sin `content`: lo que sale del servidor nunca lleva el cuerpo
+ * completo de un post.
+ */
+function toSummary(post: Post): PostSummary {
+  return {
+    id: post.id,
+    slug: post.slug,
+    title: post.title,
+    excerpt: post.excerpt,
+    category: post.category,
+    author: post.author,
+    tags: post.tags,
+    readTime: post.readTime,
+    date: post.date,
+    dateRaw: post.dateRaw,
+    image: post.image,
+  };
+}
+
+/**
  * Búsqueda sobre posts ya cargados
  */
-export function searchPostsFromAll(allPosts: Post[], search: string): Post[] {
+export function searchPostsFromAll(
+  allPosts: Post[],
+  search: string,
+): PostSummary[] {
   const q = (search ?? "").toString().trim();
   if (!q) return [];
   const lower = q.toLowerCase();
-  return allPosts.filter(
-    (p) =>
-      p.title.toLowerCase().includes(lower) ||
-      p.excerpt.toLowerCase().includes(lower) ||
-      p.tags.some((tag) => tag.toLowerCase().includes(lower)),
-  );
+  return allPosts
+    .filter(
+      (p) =>
+        p.title.toLowerCase().includes(lower) ||
+        p.excerpt.toLowerCase().includes(lower) ||
+        p.tags.some((tag) => tag.toLowerCase().includes(lower)),
+    )
+    .map(toSummary);
 }
 
-export async function searchPosts(search: string): Promise<Post[]> {
+export async function searchPosts(search: string): Promise<PostSummary[]> {
   const all = await getAllPostsCached();
   return searchPostsFromAll(all, search);
 }

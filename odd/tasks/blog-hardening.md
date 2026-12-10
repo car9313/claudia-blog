@@ -130,3 +130,8 @@ and re-categorise the two posts.
 L7 (evidence, T3): an unquoted `date: 2026-02-31` is converted to a Date by the YAML layer before zod
 sees it, and JS rolls it to 2026-03-03. Impossible-date validation is therefore only observable for
 quoted dates; the test quotes it and `AGENTS.md` documents the rule.
+
+L8 (decision, T4/T5): T4 and T5 ship in one commit because both changes live in
+`lib/posts.server.ts` (cache options and the search projection); separating them would require
+staging partial hunks of the same file. `PostSummary` was declared in the T3 commit.
+`revalidateTag` in Next 16 requires a second `profile` argument, so `revalidatePosts` passes `"max"`.

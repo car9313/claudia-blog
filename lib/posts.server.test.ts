@@ -3,8 +3,19 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 // `next/cache` needs the Next.js runtime; the data layer is tested without it.
+const cacheMock = vi.hoisted(() => ({
+  entries: [] as { keys: unknown; options: unknown }[],
+  revalidated: [] as string[],
+}));
+
 vi.mock("next/cache", () => ({
-  unstable_cache: <T>(fn: T): T => fn,
+  unstable_cache: <T>(fn: T, keys?: unknown, options?: unknown): T => {
+    cacheMock.entries.push({ keys, options });
+    return fn;
+  },
+  revalidateTag: (tag: string) => {
+    cacheMock.revalidated.push(tag);
+  },
 }));
 
 import {
@@ -14,6 +25,8 @@ import {
   getPrevNextFromAll,
   getRelatedPostsFromAll,
   parsePostFile,
+  revalidatePosts,
+  searchPosts,
   searchPostsFromAll,
   sortByDateDesc,
 } from "./posts.server";
@@ -312,6 +325,35 @@ describe("getPostsByCategoryFromAll", () => {
     expect(getPostsByCategoryFromAll(posts, "Next.js").map((p) => p.slug)).toEqual(
       ["b"],
     );
+  });
+});
+
+describe("posts cache", () => {
+  it("tags the cache and sets a revalidate window, so it can invalidate", () => {
+    const [entry] = cacheMock.entries;
+
+    expect(entry).toBeDefined();
+    expect(entry.options).toMatchObject({ tags: ["posts"] });
+    expect(
+      (entry.options as { revalidate?: number }).revalidate,
+    ).toBeGreaterThan(0);
+  });
+
+  it("exposes revalidatePosts, which invalidates the posts tag", () => {
+    revalidatePosts();
+
+    expect(cacheMock.revalidated).toContain("posts");
+  });
+});
+
+describe("searchPayload", () => {
+  it("never ships post bodies to the client", async () => {
+    const results = await searchPosts("react");
+
+    expect(results.length).toBeGreaterThan(0);
+    for (const result of results) {
+      expect(result).not.toHaveProperty("content");
+    }
   });
 });
 

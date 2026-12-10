@@ -3,7 +3,7 @@
 import { useState, useRef, useCallback, startTransition, useEffect } from 'react'
 import { Search, X, Loader2, ArrowRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import type { Post } from '@/lib/posts.types'
+import type { PostSummary } from '@/lib/posts.types'
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card'
 import Link from 'next/link'
 import { useDebounce } from '@/hooks/use-debounce'
@@ -14,7 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 export function SearchDialog() {
     const [open, setOpen] = useState(false)
     const [query, setQuery] = useState('')
-    const [results, setResults] = useState<Post[]>([])
+    const [results, setResults] = useState<PostSummary[]>([])
     const [isLoading, setIsLoading] = useState(false)
     const [hasSearched, setHasSearched] = useState(false)
     const debouncedQuery = useDebounce(query, 500)
