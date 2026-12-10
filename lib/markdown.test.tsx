@@ -67,6 +67,13 @@ describe("processMarkdownToReact", () => {
       "Dos",
     );
   });
+
+  it("marks the image wrapper so each overlay can find its own image", async () => {
+    const html = await render("![Captura del editor](/placeholder.svg)");
+
+    expect(html).toContain("data-blog-image");
+    expect(html).toContain('<img');
+  });
 });
 
 describe("flattenText", () => {

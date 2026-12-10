@@ -13,15 +13,15 @@ interface BlogImageProps {
   priority?: boolean; // nueva: next/image priority
   sizes?: string; // nueva: sizes para next/image
   unoptimized?: boolean; // opcional override
-  /** Optional unique key to disambiguate identical images */
-  index?: number;
 }
 
 /**
  * BlogImage (Server Component mejorado)
  * - Soporta inline/block.
  * - Forward de priority y sizes a next/image.
- * - Mantiene un anchor para BlogImageClient que monta overlays sin romper hidratación.
+ * - Marks its wrapper with `data-blog-image`: BlogImageClient walks up from its own
+ *   ref to that wrapper, so two identical images in one post each bind to their own
+ *   <img> without sharing ids.
  */
 export function BlogImage({
   src = "/placeholder.svg",
@@ -43,12 +43,6 @@ export function BlogImage({
   const effectiveUnoptimized =
     typeof unoptimized === "boolean" ? unoptimized : isExternal;
 
-  // id estable por render (no importa que sea pseudo aleatorio; es serializable en SSR)
-  // Deterministic ID based on content — stable across replays
-  const hash = Buffer.from(`${safeSrc}|${alt}|${width}|${height}`)
-    .toString("base64url")
-    .slice(0, 10);
-  const clientId = `blogimage-${hash}`;
   // wrapper classes: inline o block
   const wrapperClass = inline
     ? `inline-block relative ${className || ""}`.trim()
@@ -58,6 +52,7 @@ export function BlogImage({
   if (inline) {
     return (
       <span
+        data-blog-image=""
         className={wrapperClass}
         style={width ? { width: `${width}px` } : undefined}
       >
@@ -78,18 +73,15 @@ export function BlogImage({
           }}
         />
 
-        {/* anchor para que el client-component pueda encontrar el <figure>/<span> */}
-        <span id={clientId} />
-
         {/* Monta client overlay — no altera estructura semántica inicial */}
-        <BlogImageClient anchorId={clientId} alt={alt} />
+        <BlogImageClient />
       </span>
     );
   }
 
   // Block (por defecto): usamos figure + figcaption
   return (
-    <figure className={wrapperClass}>
+    <figure data-blog-image="" className={wrapperClass}>
       <Image
         src={safeSrc}
         alt={alt ?? ""}
@@ -101,9 +93,6 @@ export function BlogImage({
         style={{ width: "100%", height: "auto", objectFit: "cover" }}
       />
 
-      {/* anchor para BlogImageClient */}
-      <div id={clientId} />
-
       {alt && (
         <figcaption className="mt-2 text-sm text-center text-muted-foreground">
           {alt}
@@ -111,7 +100,7 @@ export function BlogImage({
       )}
 
       {/* Client overlay */}
-      <BlogImageClient anchorId={clientId} alt={alt} />
+      <BlogImageClient />
     </figure>
   );
 }

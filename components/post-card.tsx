@@ -1,5 +1,6 @@
 import { memo } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { ArrowRight, Calendar } from 'lucide-react'
 import { Badge } from './ui/badge'
 import { Post } from '@/lib/posts.types'
@@ -10,6 +11,12 @@ interface PostCardProps {
     post: Post
 }
 
+// next/image refuses to optimize SVGs unless `dangerouslyAllowSVG` is enabled, and
+// the placeholder covers in `content/posts` are SVGs.
+const isSvgSource = (src: string): boolean => /\.svg(\?|$)/i.test(src)
+
+const CARD_IMAGE_SIZES = '(max-width: 640px) calc(100vw - 2rem), (max-width: 1024px) 50vw, 384px'
+
 const PostCardComponent = ({ post }: PostCardProps) => {
     return (
         <Link href={`/blog/${post.slug}`} className="group block h-full">
@@ -17,9 +24,13 @@ const PostCardComponent = ({ post }: PostCardProps) => {
        hover:shadow-primary/10 hover:-translate-y-2 hover:border-primary/50 overflow-hidden bg-linear-to-br from-card via-card to-muted/20">
                 {post.image && (
                     <div className="overflow-hidden">
-                        <img
-                            src={post.image || "/placeholder.svg"}
+                        <Image
+                            src={post.image}
                             alt={post.title}
+                            width={800}
+                            height={400}
+                            sizes={CARD_IMAGE_SIZES}
+                            unoptimized={isSvgSource(post.image)}
                             className="w-full h-52 object-cover transition-transform duration-500 group-hover:scale-110"
                         />
                     </div>

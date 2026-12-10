@@ -148,3 +148,12 @@ memo cache for `processMarkdownToReact`, and the copy-text extraction. The old e
 element and the per-line `data-line` spans were never joined with newlines, so the copy source was
 inferred to be `[object Object]` or a run-together blob. That inference is not observed at runtime; the
 new behaviour is pinned by tests instead.
+
+L10 (decision, T7): the U7 wording "ids con ocurrencia además del hash, dos imágenes iguales → dos ids
+distintos" was implemented at the root instead: there are no ids at all. `BlogImage` marks its wrapper
+with `data-blog-image` and `BlogImageClient` locates its own `<img>` from its React ref, which removes
+the collision and also fixes a defect the analysis missed — in the `inline` branch the old anchor was
+itself a `<span>`, so `anchor.closest("span")` returned the anchor and inline overlays never bound at
+all. Also in T7: `AnimatePresence`/`exit` was removed from the grid so the post-hydration collapse
+does not exit-animate away seven server-rendered cards; `post-card` passes `unoptimized` only for
+`.svg` sources, which T9 makes moot once the placeholder covers are gone.
