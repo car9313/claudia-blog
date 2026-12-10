@@ -12,9 +12,17 @@ const postsDirectory = path.join(process.cwd(), "content", "posts");
  * Lectura de un post desde el FS
  */
 async function parsePostFromFile(fileName: string): Promise<Post> {
-  const slug = fileName.replace(/\.md$/, "");
   const fullPath = path.join(postsDirectory, fileName);
   const fileContents = await fs.readFile(fullPath, "utf8");
+  return parsePostFile(fileName, fileContents);
+}
+
+/**
+ * Parseo puro: nombre de archivo + contenido crudo -> Post.
+ * Exportado para poder testearlo sin tocar el filesystem.
+ */
+export function parsePostFile(fileName: string, fileContents: string): Post {
+  const slug = fileName.replace(/\.md$/, "");
   const { data, content } = matter(fileContents);
 
   const dateIso = data.date
@@ -61,17 +69,22 @@ async function readAllPostsFromFS(): Promise<Post[]> {
 }
 
 /**
+ * Orden por fecha descendente (más reciente primero)
+ */
+export function sortByDateDesc(posts: Post[]): Post[] {
+  return [...posts].sort(
+    (a, b) =>
+      new Date(b.dateRaw as string).getTime() -
+      new Date(a.dateRaw as string).getTime(),
+  );
+}
+
+/**
  * Fuente de verdad cacheada (Next cache)
  */
 export const getAllPostsCached = unstable_cache(async (): Promise<Post[]> => {
-  const posts = (await readAllPostsFromFS())
-    .filter((p) => p.published)
-    .sort(
-      (a, b) =>
-        new Date(b.dateRaw as string).getTime() -
-        new Date(a.dateRaw as string).getTime(),
-    );
-  return posts;
+  const posts = (await readAllPostsFromFS()).filter((p) => p.published);
+  return sortByDateDesc(posts);
 }, ["all-posts"]);
 
 /**

@@ -1,0 +1,267 @@
+import fs from "node:fs/promises";
+import path from "node:path";
+import { describe, expect, it, vi } from "vitest";
+
+// `next/cache` needs the Next.js runtime; the data layer is tested without it.
+vi.mock("next/cache", () => ({
+  unstable_cache: <T>(fn: T): T => fn,
+}));
+
+import {
+  findPostInAll,
+  getAllCategories,
+  getPostsByCategoryFromAll,
+  getPrevNextFromAll,
+  getRelatedPostsFromAll,
+  parsePostFile,
+  searchPostsFromAll,
+  sortByDateDesc,
+} from "./posts.server";
+import type { Post } from "./posts.types";
+
+function makePost(overrides: Partial<Post> & { slug: string }): Post {
+  return {
+    id: overrides.slug,
+    title: `Post ${overrides.slug}`,
+    excerpt: "",
+    content: "",
+    category: "React",
+    author: "Claudia",
+    tags: [],
+    readTime: "5 min",
+    date: "01/01/2026",
+    dateRaw: "2026-01-01",
+    published: true,
+    ...overrides,
+  };
+}
+
+const fullFrontmatter = `---
+title: Un título
+excerpt: Una descripción
+date: 2026-01-08
+category: Next.js
+author: Claudia
+tags: [react, testing]
+readTime: 7 min
+image: /cover.png
+---
+
+Cuerpo del post.`;
+
+describe("parsePostFile", () => {
+  it("derives the slug from the file name", () => {
+    expect(parsePostFile("mi-post.md", fullFrontmatter).slug).toBe("mi-post");
+  });
+
+  it("maps frontmatter fields and keeps the body", () => {
+    const post = parsePostFile("mi-post.md", fullFrontmatter);
+
+    expect(post).toMatchObject({
+      id: "mi-post",
+      title: "Un título",
+      excerpt: "Una descripción",
+      category: "Next.js",
+      author: "Claudia",
+      tags: ["react", "testing"],
+      readTime: "7 min",
+      image: "/cover.png",
+    });
+    expect(post.content.trim()).toBe("Cuerpo del post.");
+  });
+
+  it("formats the date for display and keeps the iso form", () => {
+    const post = parsePostFile("mi-post.md", fullFrontmatter);
+
+    expect(post.date).toBe("08/01/2026");
+    expect(post.dateRaw).toBe("2026-01-08");
+  });
+
+  it("treats a missing published flag as published", () => {
+    expect(parsePostFile("a.md", fullFrontmatter).published).toBe(true);
+  });
+
+  it("honours an explicit published: false", () => {
+    const raw = `---
+title: Borrador
+published: false
+---
+`;
+    expect(parsePostFile("a.md", raw).published).toBe(false);
+  });
+
+  // The lenient defaults below are the behaviour T3 replaces with validation.
+  it("falls back to defaults when the frontmatter is incomplete", () => {
+    const post = parsePostFile("a.md", "---\ntitle: Sólo título\n---\n");
+
+    expect(post.excerpt).toBe("");
+    expect(post.category).toBe("General");
+    expect(post.author).toBe("Anónimo");
+    expect(post.tags).toEqual([]);
+    expect(post.readTime).toBe("5 min");
+    expect(post.image).toBeUndefined();
+    expect(post.dateRaw).toBe(new Date().toISOString().split("T")[0]);
+  });
+});
+
+describe("sortByDateDesc", () => {
+  it("orders newest first without mutating the input", () => {
+    const posts = [
+      makePost({ slug: "old", dateRaw: "2025-01-01" }),
+      makePost({ slug: "new", dateRaw: "2026-01-01" }),
+      makePost({ slug: "mid", dateRaw: "2025-06-01" }),
+    ];
+
+    expect(sortByDateDesc(posts).map((p) => p.slug)).toEqual([
+      "new",
+      "mid",
+      "old",
+    ]);
+    expect(posts.map((p) => p.slug)).toEqual(["old", "new", "mid"]);
+  });
+});
+
+describe("findPostInAll", () => {
+  it("returns the post or null", () => {
+    const posts = [makePost({ slug: "a" }), makePost({ slug: "b" })];
+
+    expect(findPostInAll(posts, "b")?.slug).toBe("b");
+    expect(findPostInAll(posts, "zzz")).toBeNull();
+  });
+});
+
+describe("getPrevNextFromAll", () => {
+  const posts = [
+    makePost({ slug: "newest" }),
+    makePost({ slug: "middle" }),
+    makePost({ slug: "oldest" }),
+  ];
+
+  it("returns null neighbours at the edges", () => {
+    expect(getPrevNextFromAll(posts, "newest")).toEqual({
+      prevPost: posts[1],
+      nextPost: null,
+    });
+    expect(getPrevNextFromAll(posts, "oldest")).toEqual({
+      prevPost: null,
+      nextPost: posts[1],
+    });
+  });
+
+  it("returns both neighbours in the middle", () => {
+    const { prevPost, nextPost } = getPrevNextFromAll(posts, "middle");
+
+    expect(prevPost?.slug).toBe("oldest");
+    expect(nextPost?.slug).toBe("newest");
+  });
+});
+
+describe("getRelatedPostsFromAll", () => {
+  it("scores shared tags and same category, and drops zero scores", () => {
+    const current = makePost({
+      slug: "current",
+      category: "React",
+      tags: ["hooks", "state"],
+    });
+    const posts = [
+      current,
+      makePost({ slug: "two-tags", category: "React", tags: ["hooks", "state"] }),
+      makePost({ slug: "one-tag", category: "React", tags: ["hooks"] }),
+      makePost({ slug: "category-only", category: "React" }),
+      makePost({ slug: "unrelated", category: "Performance", tags: ["css"] }),
+    ];
+
+    const related = getRelatedPostsFromAll(posts, current);
+
+    expect(related.map((p) => p.slug)).toEqual([
+      "two-tags",
+      "one-tag",
+      "category-only",
+    ]);
+  });
+
+  it("supports a limit", () => {
+    const current = makePost({ slug: "current", tags: ["hooks"] });
+    const posts = [
+      current,
+      makePost({ slug: "a", tags: ["hooks"] }),
+      makePost({ slug: "b", tags: ["hooks"] }),
+    ];
+
+    expect(getRelatedPostsFromAll(posts, current, 1)).toHaveLength(1);
+  });
+});
+
+describe("searchPostsFromAll", () => {
+  const posts = [
+    makePost({ slug: "a", title: "Hooks en React", tags: ["hooks"] }),
+    makePost({ slug: "b", title: "Next.js", excerpt: "Sobre el app router" }),
+    makePost({ slug: "c", title: "TypeScript", tags: ["tipos"] }),
+  ];
+
+  it("matches title, excerpt and tags case-insensitively", () => {
+    expect(searchPostsFromAll(posts, "hooks").map((p) => p.slug)).toEqual(["a"]);
+    expect(searchPostsFromAll(posts, "APP ROUTER").map((p) => p.slug)).toEqual([
+      "b",
+    ]);
+    expect(searchPostsFromAll(posts, "tipos").map((p) => p.slug)).toEqual(["c"]);
+  });
+
+  it("returns an empty list for an empty query", () => {
+    expect(searchPostsFromAll(posts, "")).toEqual([]);
+    expect(searchPostsFromAll(posts, "   ")).toEqual([]);
+  });
+
+  it("returns an empty list when nothing matches", () => {
+    expect(searchPostsFromAll(posts, "kubernetes")).toEqual([]);
+  });
+});
+
+describe("getPostsByCategoryFromAll", () => {
+  const posts = [
+    makePost({ slug: "a", category: "React" }),
+    makePost({ slug: "b", category: "Next.js" }),
+  ];
+
+  it("returns every post for the pseudo-category Todos", () => {
+    expect(getPostsByCategoryFromAll(posts, "Todos")).toHaveLength(2);
+  });
+
+  it("filters by exact category", () => {
+    expect(getPostsByCategoryFromAll(posts, "Next.js").map((p) => p.slug)).toEqual(
+      ["b"],
+    );
+  });
+});
+
+describe("getAllCategories", () => {
+  it("starts with Todos and lists the configured taxonomy", () => {
+    expect(getAllCategories()).toEqual([
+      "Todos",
+      "Performance",
+      "React",
+      "JavaScript",
+      "TypeScript",
+      "Next.js",
+    ]);
+  });
+});
+
+describe("content/posts fixtures", () => {
+  it("parses every markdown file in the content directory", async () => {
+    const postsDirectory = path.join(process.cwd(), "content", "posts");
+    const filenames = (await fs.readdir(postsDirectory)).filter((f) =>
+      f.endsWith(".md"),
+    );
+
+    expect(filenames.length).toBeGreaterThan(0);
+
+    for (const fileName of filenames) {
+      const raw = await fs.readFile(path.join(postsDirectory, fileName), "utf8");
+      const post = parsePostFile(fileName, raw);
+
+      expect(post.title.length, `${fileName} has no title`).toBeGreaterThan(0);
+      expect(post.slug).toBe(fileName.replace(/\.md$/, ""));
+    }
+  });
+});
