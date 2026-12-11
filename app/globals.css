@@ -526,3 +526,112 @@
 .dark .prose .code-block-wrapper pre code span {
   color: var(--shiki-dark);
 }
+
+/* --- Movimiento: informa, no adorna -------------------------------------
+   Regla de la dirección: nada se mueve por decoración. Cada animación dice
+   algo — esto es navegable, este es el destino, el artículo empieza acá —,
+   dura menos de 200 ms y solo toca transform u opacity. Con
+   `prefers-reduced-motion` todo queda en su estado final. */
+
+.link-ink {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 1px;
+  transition:
+    background-size 140ms ease-out,
+    color 140ms ease-out;
+}
+
+.link-ink:hover,
+.link-ink:focus-visible {
+  background-size: 100% 1px;
+}
+
+/* La apertura del artículo se revela como una página impresa al entrar. */
+@keyframes plate-reveal {
+  from {
+    opacity: 0;
+    clip-path: inset(0 0 10% 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.plate {
+  animation: plate-reveal 420ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+/* El filete de anterior/siguiente se estira hacia el destino. */
+.edge-link {
+  position: relative;
+}
+
+.edge-link::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 2px;
+  background-color: var(--primary);
+  transform: scaleX(0);
+  transition: transform 150ms ease-out;
+}
+
+.edge-link--prev::after {
+  transform-origin: left;
+}
+
+.edge-link--next::after {
+  transform-origin: right;
+}
+
+.edge-link:hover::after,
+.edge-link:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* La marca de tinta del filtro activo se desliza, no aparece de golpe. */
+.filter-ink {
+  position: relative;
+}
+
+.filter-ink::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 2px;
+  background-color: var(--primary);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 160ms ease-out;
+}
+
+.filter-ink[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+
+/* Un solo interruptor para todo el sitio: quien pide menos movimiento lo pide
+   una vez, no por componente. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .plate {
+    animation: none;
+    opacity: 1;
+    clip-path: none;
+  }
+}

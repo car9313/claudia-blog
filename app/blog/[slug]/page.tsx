@@ -99,7 +99,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         dangerouslySetInnerHTML={{ __html: jsonLd }}
       />
       <article>
-        <header className="mb-12 space-y-6">
+        <header className="plate mb-12 space-y-6">
           <p className="flex flex-wrap items-baseline gap-x-2 font-mono text-[11px] uppercase tracking-[0.08em]">
             <span className="text-primary">{post.category}</span>
             {post.tags.map((tag) => (
@@ -172,7 +172,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             <Link
               href={`/blog/${navPrev.slug}`}
               rel="prev"
-              className="group flex flex-col gap-2 border border-border p-5 transition-colors hover:border-primary/60 focus-visible:border-primary/60"
+              className="edge-link edge-link--prev group flex flex-col gap-2 border border-border p-5 transition-colors hover:border-primary/60 focus-visible:border-primary/60"
             >
               <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
                 <ArrowLeft
@@ -194,7 +194,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             <Link
               href={`/blog/${navNext.slug}`}
               rel="next"
-              className="group flex flex-col gap-2 border border-border p-5 transition-colors hover:border-primary/60 focus-visible:border-primary/60"
+              className="edge-link edge-link--next group flex flex-col gap-2 border border-border p-5 transition-colors hover:border-primary/60 focus-visible:border-primary/60"
             >
               <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
                 {seriesInfo && seriesInfo.position < seriesInfo.total
@@ -215,6 +215,30 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         </nav>
 
         {relatedPosts.length > 0 && <RelatedPosts posts={relatedPosts} />}
+
+        {/* Puerta de regreso: el lector que llegó al final es el único que
+            quiere más. Sin popup, sin newsletter, sin contador. */}
+        <aside className="mt-16 border-t-2 border-foreground pt-8">
+          <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+            Seguir
+          </p>
+          <p className="mt-3 max-w-[60ch] text-sm leading-relaxed text-foreground/90">
+            Si esto te sirvió, el{" "}
+            <a href="/rss.xml" className="link-ink text-primary">
+              feed RSS
+            </a>{" "}
+            te avisa cuando publico algo nuevo. Y en{" "}
+            <a
+              href="https://github.com/car9313"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="link-ink text-primary"
+            >
+              GitHub
+            </a>{" "}
+            está el resto de lo que hago.
+          </p>
+        </aside>
       </article>
     </div>
   );

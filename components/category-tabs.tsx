@@ -40,9 +40,9 @@ export function CategoryTabs({
                                     setActiveCategory(category)
                                 }}
                                 className={
-                                    `font-mono text-[11px] uppercase tracking-[0.08em] border-b-2 pb-1 transition-colors ${isActive
-                                        ? "text-primary border-primary"
-                                        : "text-muted-foreground border-transparent hover:text-primary"
+                                    `filter-ink font-mono text-[11px] uppercase tracking-[0.08em] pb-1 transition-colors ${isActive
+                                        ? "text-primary"
+                                        : "text-muted-foreground hover:text-primary"
                                     }`
                                 }
                             >
