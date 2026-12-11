@@ -1,0 +1,883 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Consola — rediseño del blog de Claudia</title>
+<style>
+  /* ---------- tokens ---------- */
+  :root {
+    color-scheme: dark;
+    --bg: oklch(0.16 0.012 265);
+    --panel: oklch(0.20 0.014 265);
+    --panel-2: oklch(0.235 0.014 265);
+    --line: oklch(0.31 0.015 265);
+    --line-soft: oklch(0.26 0.014 265);
+    --text: oklch(0.93 0.01 265);
+    --text-dim: oklch(0.70 0.015 265);
+    --accent: oklch(0.82 0.17 132);
+    --warn: oklch(0.80 0.13 75);
+
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --rail: 248px;
+  }
+
+  /* ---------- base ---------- */
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html { background: var(--bg); }
+
+  body {
+    width: 1440px;
+    margin: 0;
+    position: relative;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* El rail queda fijo al viewport; esta capa pinta su panel a lo largo de
+     todo el documento para que no aparezca una costura al pie de la página. */
+  body::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: var(--rail);
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+    z-index: 0;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  kbd {
+    font-family: var(--mono);
+    font-size: 10px;
+    line-height: 1.7;
+    letter-spacing: 0.02em;
+    color: var(--text-dim);
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    padding: 0 5px;
+  }
+
+  /* ---------- skip link ---------- */
+  .skip {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 60;
+    transform: translateY(-200%);
+    background: var(--accent);
+    color: var(--bg);
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    text-decoration: none;
+    padding: 9px 14px;
+    border-radius: 3px;
+    transition: transform 0.12s ease;
+  }
+  .skip:focus,
+  .skip:focus-visible { transform: translateY(0); }
+
+  /* ---------- rail ---------- */
+  .rail {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 2;
+    width: 248px;
+    height: 100vh;
+    padding: 24px 20px;
+    display: flex;
+    flex-direction: column;
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+  }
+
+  .brand { display: flex; flex-direction: column; }
+
+  .avatar {
+    width: 40px;
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--accent);
+    border-radius: 2px;
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    margin-bottom: 14px;
+  }
+
+  .brand-name {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+
+  .brand-role {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    color: var(--text-dim);
+  }
+
+  .rail-rule {
+    border: 0;
+    border-top: 1px solid var(--line);
+    margin: 20px 0 16px;
+  }
+
+  .rail-nav { display: flex; flex-direction: column; }
+
+  .rail-link {
+    display: block;
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    color: var(--text-dim);
+    text-decoration: none;
+    padding: 8px 0 8px 10px;
+    border-left: 2px solid transparent;
+    transition: color 0.12s ease, border-color 0.12s ease;
+  }
+  .rail-link:hover {
+    color: var(--text);
+    border-left-color: var(--line);
+  }
+  .rail-link.is-active {
+    color: var(--accent);
+    border-left-color: var(--accent);
+  }
+
+  .rail-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line-soft);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.02em;
+    color: var(--text-dim);
+  }
+
+  .rail-foot {
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .theme-toggle {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    padding: 6px 8px;
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    color: var(--text-dim);
+    transition: color 0.12s ease, border-color 0.12s ease;
+  }
+  .theme-toggle:hover {
+    color: var(--text);
+    border-color: var(--line);
+  }
+  .theme-toggle svg { width: 14px; height: 14px; flex: 0 0 14px; }
+  .theme-toggle .icon-sun { color: var(--text-dim); }
+  .theme-toggle .icon-moon { color: var(--accent); }
+  .theme-toggle kbd { margin-left: auto; }
+
+  /* ---------- main column ---------- */
+  main {
+    margin-left: 248px;
+    padding: 48px 56px 0;
+    position: relative;
+    z-index: 1;
+  }
+
+  .canvas { max-width: 880px; }
+
+  /* ---------- command bar ---------- */
+  .topbar {
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .cmdbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 36px;
+  }
+
+  .prompt {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    color: var(--text-dim);
+    white-space: nowrap;
+  }
+  .prompt .mark { color: var(--warn); }
+  .prompt .argv { color: var(--text); }
+
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 268px;
+    padding: 8px 10px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.12s ease, color 0.12s ease, background-color 0.12s ease;
+  }
+  .search:hover {
+    border-color: var(--accent);
+    color: var(--text);
+    background: var(--panel-2);
+  }
+  .search svg { width: 14px; height: 14px; flex: 0 0 14px; }
+  .search .search-label { flex: 1 1 auto; white-space: nowrap; }
+  .search kbd { margin-left: auto; }
+
+  /* ---------- hero ---------- */
+  .hero { padding-bottom: 4px; }
+
+  .kicker {
+    margin: 0 0 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--text-dim);
+  }
+
+  h1 {
+    margin: 0 0 14px;
+    font-size: 40px;
+    line-height: 1.12;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  .lede {
+    margin: 0;
+    max-width: 58ch;
+    font-size: 15px;
+    line-height: 1.65;
+    color: var(--text-dim);
+  }
+
+  .hero-stats {
+    display: flex;
+    align-items: center;
+    margin: 22px 0 0;
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    color: var(--text-dim);
+  }
+  .hero-stats > span + span {
+    border-left: 1px solid var(--line);
+    margin-left: 16px;
+    padding-left: 16px;
+  }
+
+  /* ---------- filters ---------- */
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 28px 0 22px;
+  }
+
+  .chip {
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1;
+    letter-spacing: 0.04em;
+    padding: 8px 10px;
+    background: transparent;
+    color: var(--text-dim);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    cursor: pointer;
+    transition: color 0.12s ease, border-color 0.12s ease, background-color 0.12s ease;
+  }
+  .chip:hover {
+    color: var(--text);
+    border-color: var(--text-dim);
+  }
+  .chip[aria-pressed="true"] {
+    color: var(--accent);
+    background: var(--panel-2);
+    border-color: var(--accent);
+  }
+  .chip-count {
+    margin-left: 4px;
+    font-size: 10px;
+    color: var(--text-dim);
+  }
+
+  /* ---------- post table ---------- */
+  .posts {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .posts th {
+    text-align: left;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    color: var(--text-dim);
+    padding: 0 12px 9px;
+    border-bottom: 1px solid var(--line);
+  }
+  .posts td {
+    padding: 14px 12px;
+    border-bottom: 1px solid var(--line-soft);
+    vertical-align: baseline;
+  }
+  .posts .c-date { width: 104px; }
+  .posts .c-cat { width: 132px; }
+  .posts .c-min { width: 76px; text-align: right; }
+  .posts .c-title { padding-right: 0; }
+
+  .posts tbody tr:hover td { background: var(--panel); }
+  /* 2px de acento en el borde izquierdo de la fila, sin mover el layout */
+  .posts tbody tr:hover td:first-child {
+    box-shadow: inset 2px 0 0 0 var(--accent);
+  }
+
+  .c-date, .c-cat, .c-min { font-family: var(--mono); }
+  .c-date { font-size: 12px; color: var(--text-dim); letter-spacing: 0.01em; }
+  .c-cat {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--text-dim);
+  }
+  .c-min { font-size: 12px; color: var(--text-dim); }
+
+  .c-title {
+    font-size: 17px;
+    line-height: 1.4;
+    letter-spacing: -0.005em;
+  }
+
+  .row-title {
+    color: var(--text);
+    text-decoration: none;
+  }
+  .row-title:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+
+  .dot {
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--warn);
+    margin-right: 9px;
+    vertical-align: 1px;
+  }
+
+  .more { margin: 22px 0 0; }
+
+  .btn-more {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    padding: 9px 14px;
+    background: transparent;
+    color: var(--text-dim);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: color 0.12s ease, border-color 0.12s ease;
+  }
+  .btn-more:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  /* ---------- reading sample ---------- */
+  .reading {
+    margin-top: 46px;
+    padding-top: 36px;
+    border-top: 1px solid var(--line);
+  }
+
+  .reading h2 {
+    margin: 0 0 12px;
+    font-size: 32px;
+    line-height: 1.2;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  .post-meta {
+    margin: 0 0 22px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    color: var(--text-dim);
+  }
+  .post-meta .sep { color: var(--text-dim); margin: 0 6px; }
+
+  .reading-body { max-width: 66ch; }
+
+  .progress-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--text-dim);
+    margin-bottom: 7px;
+  }
+  .progress-now { color: var(--text); }
+
+  .progress {
+    height: 2px;
+    background: var(--line-soft);
+    margin-bottom: 26px;
+  }
+  .progress-fill {
+    display: block;
+    height: 100%;
+    width: 42%;
+    background: var(--text);
+  }
+
+  .prose {
+    font-size: 16px;
+    line-height: 1.7;
+    color: var(--text);
+  }
+  .prose p { margin: 0 0 18px; }
+  .prose p:last-child { margin-bottom: 0; }
+
+  .prose code {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text);
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    padding: 1px 5px;
+  }
+
+  .prose blockquote {
+    margin: 24px 0;
+    padding: 2px 0 2px 18px;
+    border-left: 2px solid var(--accent);
+    color: var(--text-dim);
+    font-style: normal;
+    font-size: 16px;
+    line-height: 1.7;
+  }
+
+  /* ---------- code block ---------- */
+  .codeblock {
+    margin: 28px 0 0;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  .code-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .code-lang {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: var(--text-dim);
+  }
+
+  .code-copy {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    padding: 3px 8px;
+    background: transparent;
+    color: var(--text-dim);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    cursor: pointer;
+    transition: color 0.12s ease, border-color 0.12s ease;
+  }
+  .code-copy:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  pre.code {
+    margin: 0;
+    padding: 14px 0;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.75;
+    color: var(--text);
+    overflow-x: auto;
+    white-space: normal;
+  }
+  pre.code code { display: block; }
+
+  .line {
+    display: block;
+    min-height: 1.75em;
+    white-space: pre;
+    padding-right: 16px;
+  }
+
+  .ln {
+    display: inline-block;
+    width: 3.4ch;
+    padding-right: 1.2ch;
+    text-align: right;
+    color: var(--text-dim);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* colores de token: solo texto / dim / warn — el acento queda para lo interactivo */
+  .tok-k { color: var(--text); font-weight: 600; }
+  .tok-t,
+  .tok-f,
+  .tok-v { color: var(--text); }
+  .tok-p,
+  .tok-c { color: var(--text-dim); }
+  .tok-n { color: var(--warn); }
+
+  /* ---------- footer ---------- */
+  .site-foot {
+    margin-left: 248px;
+    padding: 0 56px 48px;
+    position: relative;
+    z-index: 1;
+  }
+  .site-foot .canvas {
+    margin-top: 52px;
+    padding-top: 22px;
+    border-top: 1px solid var(--line);
+  }
+
+  .foot-cols {
+    display: flex;
+    gap: 64px;
+  }
+  .foot-label {
+    display: block;
+    margin-bottom: 6px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+  }
+  .foot-cols a {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    color: var(--text);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  .foot-cols a:hover { color: var(--accent); }
+
+  .foot-legal {
+    margin: 26px 0 0;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    color: var(--text-dim);
+  }
+
+  /* ---------- focus ---------- */
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+  .row-title:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+  .skip:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+
+  /* ---------- reduced motion ---------- */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+    .skip { transition: none; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+
+<aside class="rail" aria-label="Navegación principal">
+  <div class="brand">
+    <span class="avatar">CA</span>
+    <span class="brand-name">Claudia</span>
+    <span class="brand-role">frontend · Next.js</span>
+  </div>
+
+  <hr class="rail-rule">
+
+  <nav class="rail-nav" aria-label="Secciones">
+    <a class="rail-link is-active" href="#indice" aria-current="page">Inicio</a>
+    <a class="rail-link" href="#categorias">Categorías</a>
+    <a class="rail-link" href="#archivo">Archivo</a>
+    <a class="rail-link" href="#">Sobre mí</a>
+  </nav>
+
+  <div class="rail-stats">
+    <span>13 posts</span>
+    <span>6 categorías</span>
+    <span>último: 30 ene 2026</span>
+  </div>
+
+  <div class="rail-foot">
+    <button class="theme-toggle" type="button" aria-pressed="true">
+      <svg class="icon-sun" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true" focusable="false">
+        <circle cx="8" cy="8" r="3.1"></circle>
+        <path d="M8 1.2v1.6M8 13.2v1.6M1.2 8h1.6M13.2 8h1.6M3.2 3.2l1.1 1.1M11.7 11.7l1.1 1.1M12.8 3.2l-1.1 1.1M4.3 11.7l-1.1 1.1"></path>
+      </svg>
+      <svg class="icon-moon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path d="M13.4 9.6A5.7 5.7 0 0 1 6.4 2.6a5.7 5.7 0 1 0 7 7Z"></path>
+      </svg>
+      <span>oscuro</span>
+      <kbd>T</kbd>
+    </button>
+  </div>
+</aside>
+
+<main id="contenido">
+  <div class="canvas">
+
+    <header class="topbar">
+      <div class="cmdbar">
+        <p class="prompt">claudia@devblog ~ <span class="mark">%</span> <span class="argv">posts --latest</span></p>
+        <button class="search" type="button">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true" focusable="false">
+            <circle cx="7" cy="7" r="4.4"></circle>
+            <path d="M10.4 10.4 14 14"></path>
+          </svg>
+          <span class="search-label">Buscar en 13 posts</span>
+          <kbd>⌘K</kbd>
+        </button>
+      </div>
+
+      <div class="hero" id="indice">
+        <p class="kicker">// índice</p>
+        <h1>Notas de frontend, sin relleno.</h1>
+        <p class="lede">Escribo sobre performance, React y Next.js mientras construyo este blog: las mediciones, las decisiones y lo que se rompió en el camino.</p>
+        <p class="hero-stats">
+          <span>13 posts</span>
+          <span>6 categorías</span>
+          <span>0 cookies</span>
+        </p>
+      </div>
+    </header>
+
+    <div class="filters" id="categorias" role="group" aria-label="Filtrar publicaciones por categoría">
+      <button class="chip" type="button" aria-pressed="true">[Todos] <span class="chip-count">13</span></button>
+      <button class="chip" type="button" aria-pressed="false">[Performance] <span class="chip-count">2</span></button>
+      <button class="chip" type="button" aria-pressed="false">[React] <span class="chip-count">1</span></button>
+      <button class="chip" type="button" aria-pressed="false">[Next.js] <span class="chip-count">2</span></button>
+      <button class="chip" type="button" aria-pressed="false">[JavaScript] <span class="chip-count">1</span></button>
+      <button class="chip" type="button" aria-pressed="false">[TypeScript] <span class="chip-count">1</span></button>
+      <button class="chip" type="button" aria-pressed="false">[Tutorial] <span class="chip-count">1</span></button>
+    </div>
+
+    <section id="archivo" aria-label="Índice de publicaciones">
+      <table class="posts">
+        <caption class="sr-only">Siete publicaciones más recientes, de la más nueva a la más vieja</caption>
+        <thead>
+          <tr>
+            <th scope="col" class="c-date">FECHA</th>
+            <th scope="col" class="c-cat">CATEGORÍA</th>
+            <th scope="col" class="c-title">TÍTULO</th>
+            <th scope="col" class="c-min">MIN</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="c-date">30 ene 2026</td>
+            <td class="c-cat">Performance</td>
+            <td class="c-title"><span class="dot" aria-hidden="true"></span><a class="row-title" href="#">Optimización de rendimiento: cache de posts y reducción de I/O en un blog Next.js</a><span class="sr-only"> (publicación nueva)</span></td>
+            <td class="c-min">12 min</td>
+          </tr>
+          <tr>
+            <td class="c-date">30 ene 2026</td>
+            <td class="c-cat">Performance</td>
+            <td class="c-title"><span class="dot" aria-hidden="true"></span><a class="row-title" href="#">Optimización de rendimiento: tratamiento del resaltado de código (Shiki)</a><span class="sr-only"> (publicación nueva)</span></td>
+            <td class="c-min">9 min</td>
+          </tr>
+          <tr>
+            <td class="c-date">23 ene 2026</td>
+            <td class="c-cat">React</td>
+            <td class="c-title"><a class="row-title" href="#">Infinite Scroll: implementación profesional con React y Intersection Observer</a></td>
+            <td class="c-min">14 min</td>
+          </tr>
+          <tr>
+            <td class="c-date">23 ene 2026</td>
+            <td class="c-cat">JavaScript</td>
+            <td class="c-title"><a class="row-title" href="#">Intersection Observer API: la guía definitiva</a></td>
+            <td class="c-min">11 min</td>
+          </tr>
+          <tr>
+            <td class="c-date">22 ene 2026</td>
+            <td class="c-cat">Next.js</td>
+            <td class="c-title"><a class="row-title" href="#">Por qué las fechas rompen la hidratación en Next.js (y cómo solucionarlo)</a></td>
+            <td class="c-min">8 min</td>
+          </tr>
+          <tr>
+            <td class="c-date">22 ene 2026</td>
+            <td class="c-cat">Next.js</td>
+            <td class="c-title"><a class="row-title" href="#">Cómo funciona SafeImage</a></td>
+            <td class="c-min">6 min</td>
+          </tr>
+          <tr>
+            <td class="c-date">10 ene 2026</td>
+            <td class="c-cat">TypeScript</td>
+            <td class="c-title"><a class="row-title" href="#">TypeScript avanzado: tipos condicionales</a></td>
+            <td class="c-min">10 min</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="more">
+        <button class="btn-more" type="button">Cargar más</button>
+      </div>
+    </section>
+
+    <section class="reading" aria-label="Muestra de lectura">
+      <p class="kicker">// así se lee un post</p>
+
+      <article>
+        <h2>Optimización de rendimiento: cache de posts y reducción de I/O en un blog Next.js</h2>
+        <p class="post-meta">30 ene 2026<span class="sep">·</span>Performance<span class="sep">·</span>12 min<span class="sep">·</span>Claudia</p>
+
+        <div class="reading-body">
+          <div class="progress-row" aria-hidden="true">
+            <span>progreso de lectura</span>
+            <span class="progress-now">42%</span>
+          </div>
+          <div class="progress" role="progressbar" aria-label="Progreso de lectura" aria-valuemin="0" aria-valuemax="100" aria-valuenow="42" aria-valuetext="42% leído">
+            <span class="progress-fill"></span>
+          </div>
+
+          <div class="prose">
+            <p>Trece posts no son un problema de escala, pero sí un problema de higiene: el build leía el frontmatter de cada archivo tres veces, una por ruta, y cada lectura abría un <code>fs.readFile</code> que nadie necesitaba. Con <code>unstable_cache</code> en el medio, el costo bajó a una lectura por proceso.</p>
+            <p>El pipeline quedó en tres pasos: leer <code>content/posts</code> una vez, validar el frontmatter con zod y memoizar por slug. Si un post no valida, el build falla con el nombre del archivo; si valida, el disco no se vuelve a tocar.</p>
+            <blockquote>Medir primero no es una virtud: es la única forma de saber si el cambio sirvió. Sin un antes medido, el después es una opinión.</blockquote>
+            <p>En Vercel la diferencia fue de 1,8 s a 0,3 s por deploy frío, y <code>next build</code> dejó de aparecer en el top de los jobs lentos. El código que hace ese trabajo son ocho líneas:</p>
+          </div>
+        </div>
+
+        <figure class="codeblock">
+          <figcaption class="code-head">
+            <span class="code-lang">typescript</span>
+            <button class="code-copy" type="button">copiar</button>
+          </figcaption>
+          <pre class="code"><code><span class="line"><span class="ln" aria-hidden="true">1</span><span class="tok-k">type</span> <span class="tok-t">Post</span> <span class="tok-p">= {</span> <span class="tok-v">slug</span><span class="tok-p">:</span> <span class="tok-t">string</span><span class="tok-p">;</span> <span class="tok-v">date</span><span class="tok-p">:</span> <span class="tok-t">string</span><span class="tok-p">;</span> <span class="tok-v">tags</span><span class="tok-p">:</span> <span class="tok-t">string</span><span class="tok-p">[] };</span></span>
+<span class="line"><span class="ln" aria-hidden="true">2</span></span>
+<span class="line"><span class="ln" aria-hidden="true">3</span><span class="tok-k">export</span> <span class="tok-k">async</span> <span class="tok-k">function</span> <span class="tok-f">getLatest</span><span class="tok-p">(</span><span class="tok-v">limit</span> <span class="tok-p">=</span> <span class="tok-n">5</span><span class="tok-p">):</span> <span class="tok-t">Promise</span><span class="tok-p">&lt;</span><span class="tok-t">Post</span><span class="tok-p">[]&gt; {</span></span>
+<span class="line"><span class="ln" aria-hidden="true">4</span>  <span class="tok-k">const</span> <span class="tok-v">files</span> <span class="tok-p">=</span> <span class="tok-k">await</span> <span class="tok-f">readdir</span><span class="tok-p">(</span><span class="tok-v">POSTS_DIR</span><span class="tok-p">);</span> <span class="tok-c">// 13 archivos .md</span></span>
+<span class="line"><span class="ln" aria-hidden="true">5</span>  <span class="tok-k">const</span> <span class="tok-v">posts</span> <span class="tok-p">=</span> <span class="tok-k">await</span> <span class="tok-t">Promise</span><span class="tok-p">.</span><span class="tok-f">all</span><span class="tok-p">(</span><span class="tok-v">files</span><span class="tok-p">.</span><span class="tok-f">map</span><span class="tok-p">(</span><span class="tok-v">parsePost</span><span class="tok-p">));</span></span>
+<span class="line"><span class="ln" aria-hidden="true">6</span>  <span class="tok-c">// orden descendente: el array se copia, no se muta</span></span>
+<span class="line"><span class="ln" aria-hidden="true">7</span>  <span class="tok-k">return</span> <span class="tok-v">posts</span><span class="tok-p">.</span><span class="tok-f">toSorted</span><span class="tok-p">(</span><span class="tok-v">byDateDesc</span><span class="tok-p">).</span><span class="tok-f">slice</span><span class="tok-p">(</span><span class="tok-n">0</span><span class="tok-p">,</span> <span class="tok-v">limit</span><span class="tok-p">);</span></span>
+<span class="line"><span class="ln" aria-hidden="true">8</span><span class="tok-p">}</span></span></code></pre>
+        </figure>
+      </article>
+    </section>
+
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="canvas">
+    <div class="foot-cols">
+      <div>
+        <span class="foot-label">RSS</span>
+        <a href="#">feed.xml</a>
+      </div>
+      <div>
+        <span class="foot-label">GitHub</span>
+        <a href="#">@claudia</a>
+      </div>
+      <div>
+        <span class="foot-label">Email</span>
+        <a href="#">hola@claudia.dev</a>
+      </div>
+    </div>
+    <p class="foot-legal">© 2026 Claudia — Next.js · Markdown</p>
+  </div>
+</footer>
+</body>
+</html>

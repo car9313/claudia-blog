@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Design system — estado actual del blog</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --background: oklch(0.99 0.008 280);
+        --foreground: oklch(0.25 0.03 280);
+        --card: oklch(0.99 0.005 280);
+        --popover: oklch(1 0 0);
+        --primary: oklch(0.65 0.14 265);
+        --primary-foreground: oklch(0.99 0 0);
+        --secondary: oklch(0.72 0.15 300);
+        --accent: oklch(0.75 0.12 340);
+        --accent-foreground: oklch(0.2 0.03 280);
+        --sky: oklch(0.78 0.1 220);
+        --muted: oklch(0.97 0.01 280);
+        --muted-foreground: oklch(0.48 0.03 280);
+        --destructive: oklch(0.577 0.245 27.325);
+        --border: oklch(0.93 0.015 280);
+        --ring: oklch(0.65 0.14 265);
+        --radius: 0.75rem;
+        --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        width: 1440px;
+        background: var(--background);
+        color: var(--foreground);
+        font-family: var(--font-ui);
+        font-size: 15px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .board {
+        padding: 56px 64px 88px;
+      }
+
+      header.top {
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 28px;
+        margin-bottom: 44px;
+      }
+
+      .kicker {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted-foreground);
+        margin: 0 0 10px;
+      }
+
+      h1 {
+        font-size: 40px;
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+        margin: 0 0 12px;
+      }
+
+      .lede {
+        max-width: 74ch;
+        color: var(--muted-foreground);
+        margin: 0;
+      }
+
+      h2 {
+        font-size: 13px;
+        font-family: var(--font-mono);
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted-foreground);
+        margin: 56px 0 18px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      section.dark-panel {
+        background: oklch(0.15 0.02 280);
+        color: oklch(0.95 0.01 280);
+        border-radius: var(--radius);
+        padding: 28px;
+        margin-top: 12px;
+      }
+
+      section.dark-panel h2 {
+        color: oklch(0.65 0.02 280);
+        border-bottom-color: oklch(0.25 0.02 280);
+        margin-top: 0;
+      }
+
+      .swatches {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+      }
+
+      .swatch {
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        overflow: hidden;
+        background: var(--card);
+      }
+
+      .dark-panel .swatch {
+        border-color: oklch(0.25 0.02 280);
+        background: oklch(0.18 0.02 280);
+      }
+
+      .swatch .chip {
+        height: 62px;
+      }
+
+      .swatch .meta {
+        padding: 9px 11px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        display: grid;
+        gap: 2px;
+      }
+
+      .swatch .meta strong {
+        font-weight: 600;
+        font-size: 11.5px;
+      }
+
+      .swatch .meta span {
+        opacity: 0.72;
+        word-break: break-all;
+      }
+
+      .row {
+        display: grid;
+        grid-template-columns: 190px 1fr;
+        gap: 24px;
+        align-items: baseline;
+        padding: 13px 0;
+        border-bottom: 1px dashed var(--border);
+      }
+
+      .row .label {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--muted-foreground);
+        letter-spacing: 0.05em;
+      }
+
+      .type-sample {
+        letter-spacing: -0.02em;
+        line-height: 1.1;
+        margin: 0;
+      }
+
+      .two-col {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 44px;
+      }
+
+      .radii {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+
+      .radii div {
+        width: 122px;
+        height: 74px;
+        display: grid;
+        place-items: center;
+        background: var(--card);
+        border: 1px solid var(--border);
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--muted-foreground);
+      }
+
+      .components {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 22px;
+      }
+
+      .card-demo {
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: var(--card);
+        box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+        overflow: hidden;
+      }
+
+      .cover-demo {
+        height: 74px;
+        background: linear-gradient(
+          135deg,
+          oklch(0.68 0.15 300) 0%,
+          oklch(0.48 0.16 345) 100%
+        );
+      }
+
+      .card-demo .body {
+        padding: 14px 16px 18px;
+      }
+
+      .card-demo .date {
+        font-size: 12.5px;
+        color: var(--muted-foreground);
+        display: flex;
+        gap: 6px;
+        align-items: center;
+      }
+
+      .card-demo h3 {
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: -0.01em;
+        margin: 8px 0 8px;
+      }
+
+      .card-demo p {
+        margin: 0 0 12px;
+        font-size: 13.5px;
+        color: var(--muted-foreground);
+      }
+
+      .badges {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      .badge {
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        padding: 2px 10px;
+        font-size: 11px;
+        font-weight: 600;
+      }
+
+      .badge.category {
+        background: color-mix(in oklch, var(--primary) 10%, transparent);
+        color: var(--primary);
+        border-color: color-mix(in oklch, var(--primary) 20%, transparent);
+      }
+
+      .badge.tag-accent {
+        border-color: color-mix(in oklch, var(--accent) 30%, transparent);
+        color: color-mix(in oklch, var(--accent) 72%, var(--foreground));
+      }
+
+      .badge.tag-secondary {
+        border-color: color-mix(in oklch, var(--secondary) 30%, transparent);
+        color: color-mix(in oklch, var(--secondary) 72%, var(--foreground));
+      }
+
+      .buttons {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+
+      .btn {
+        height: 36px;
+        padding: 0 16px;
+        border-radius: 0.375rem;
+        font-size: 13px;
+        font-weight: 500;
+        font-family: var(--font-ui);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border: 1px solid transparent;
+        cursor: pointer;
+      }
+
+      .btn.default {
+        background: var(--primary);
+        color: var(--primary-foreground);
+      }
+
+      .btn.outline {
+        background: var(--background);
+        border-color: var(--border);
+        color: var(--foreground);
+      }
+
+      .btn.ghost {
+        background: transparent;
+        color: var(--foreground);
+      }
+
+      .btn:focus-visible,
+      .input:focus-visible,
+      a:focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+      }
+
+      .input {
+        height: 36px;
+        border-radius: 0.375rem;
+        border: 1px solid var(--border);
+        background: transparent;
+        padding: 0 12px;
+        font-size: 13px;
+        font-family: var(--font-ui);
+        color: var(--foreground);
+        width: 100%;
+      }
+
+      .gradient-text {
+        background: linear-gradient(
+          to right,
+          var(--primary),
+          var(--secondary),
+          var(--accent)
+        );
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        color: transparent;
+      }
+
+      .prose-demo {
+        font-size: 15.5px;
+        line-height: 1.75;
+        max-width: 62ch;
+      }
+
+      .prose-demo p {
+        margin: 0 0 12px;
+      }
+
+      .prose-demo h4 {
+        font-size: 19px;
+        margin: 0 0 8px;
+        color: var(--primary);
+      }
+
+      .prose-demo a {
+        color: var(--primary);
+        text-underline-offset: 4px;
+        font-weight: 500;
+      }
+
+      .prose-demo code {
+        font-family: var(--font-mono);
+        font-size: 13px;
+        padding: 2px 7px;
+        border-radius: 0.375rem;
+        border: 1px solid var(--border);
+        background: oklch(0.98 0.008 280);
+        color: oklch(0.35 0.05 280);
+      }
+
+      .prose-demo blockquote {
+        margin: 14px 0;
+        border-left: 4px solid var(--accent);
+        background: color-mix(in oklch, var(--accent) 5%, transparent);
+        border-radius: 0 0.5rem 0.5rem 0;
+        padding: 10px 16px;
+        font-style: italic;
+        color: var(--muted-foreground);
+      }
+
+      .drift {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: grid;
+        gap: 9px;
+        font-size: 13.5px;
+        color: var(--muted-foreground);
+        max-width: 96ch;
+      }
+
+      .drift li::before {
+        content: "—";
+        margin-right: 10px;
+        color: var(--accent);
+      }
+
+      footer.board-footer {
+        margin-top: 56px;
+        padding-top: 18px;
+        border-top: 1px solid var(--border);
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: var(--muted-foreground);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="board">
+      <header class="top">
+        <p class="kicker">design system · capturado, no propuesto</p>
+        <h1>Estado actual del sistema visual</h1>
+        <p class="lede">
+          Tokens, tipografía, radios, sombras y componentes tal como existen hoy en
+          <code>app/globals.css</code>, <code>app/layout.tsx</code> y <code>components/ui</code>.
+          Este tablero documenta; las propuestas viven en las direcciones de
+          <code>design/rediseno-sitio/</code>.
+        </p>
+      </header>
+
+      <h2>Color · tema claro (:root)</h2>
+      <div class="swatches">
+        <div class="swatch">
+          <div class="chip" style="background: var(--background)"></div>
+          <div class="meta"><strong>--background</strong><span>0.99 0.008 280</span></div>
+        </div>
+        <div class="swatch">
+          <div class="chip" style="background: var(--foreground)"></div>
+          <div class="meta"><strong>--foreground</strong><span>0.25 0.03 280</span></div>
+        </div>
+        <div class="swatch">
+          <div class="chip" style="background: var(--primary)"></div>
+          <div class="meta"><strong>--primary</strong><span>0.65 0.14 265</span></div>
+        </div>
+        <div class="swatch">
+          <div class="chip" style="background: var(--secondary)"></div>
+          <div class="meta"><strong>--secondary</strong><span>0.72 0.15 300</span></div>
+        </div>
+        <div class="swatch">
+          <div class="chip" style="background: var(--accent)"></div>
+          <div class="meta"><strong>--accent</strong><span>0.75 0.12 340</span></div>
+        </div>
+        <div class="swatch">
+          <div class="chip" style="background: var(--sky)"></div>
+          <div class="meta"><strong>--sky</strong><span>0.78 0.1 220</span></div>
+        </div>
+        <div class="swatch">
+          <div class="chip" style="background: var(--muted)"></div>
+          <div class="meta"><strong>--muted</strong><span>0.97 0.01 280</span></div>
+        </div>
+        <div class="swatch">
+          <div class="chip" style="background: var(--muted-foreground)"></div>
+          <div class="meta"><strong>--muted-foreground</strong><span>0.48 0.03 280</span></div>
+        </div>
+        <div class="swatch">
+          <div class="chip" style="background: var(--card)"></div>
+          <div class="meta"><strong>--card</strong><span>0.99 0.005 280</span></div>
+        </div>
+        <div class="swatch">
+          <div class="chip" style="background: var(--border)"></div>
+          <div class="meta"><strong>--border</strong><span>0.93 0.015 280</span></div>
+        </div>
+        <div class="swatch">
+          <div class="chip" style="background: var(--ring)"></div>
+          <div class="meta"><strong>--ring</strong><span>0.65 0.14 265</span></div>
+        </div>
+        <div class="swatch">
+          <div class="chip" style="background: var(--destructive)"></div>
+          <div class="meta"><strong>--destructive</strong><span>0.577 0.245 27.325</span></div>
+        </div>
+      </div>
+
+      <section class="dark-panel">
+        <h2>Color · tema oscuro (.dark)</h2>
+        <div class="swatches">
+          <div class="swatch">
+            <div class="chip" style="background: oklch(0.15 0.02 280)"></div>
+            <div class="meta"><strong>--background</strong><span>0.15 0.02 280</span></div>
+          </div>
+          <div class="swatch">
+            <div class="chip" style="background: oklch(0.95 0.01 280)"></div>
+            <div class="meta"><strong>--foreground</strong><span>0.95 0.01 280</span></div>
+          </div>
+          <div class="swatch">
+            <div class="chip" style="background: oklch(0.7 0.18 265)"></div>
+            <div class="meta"><strong>--primary</strong><span>0.7 0.18 265</span></div>
+          </div>
+          <div class="swatch">
+            <div class="chip" style="background: oklch(0.75 0.18 300)"></div>
+            <div class="meta"><strong>--secondary</strong><span>0.75 0.18 300</span></div>
+          </div>
+          <div class="swatch">
+            <div class="chip" style="background: oklch(0.78 0.15 340)"></div>
+            <div class="meta"><strong>--accent</strong><span>0.78 0.15 340</span></div>
+          </div>
+          <div class="swatch">
+            <div class="chip" style="background: oklch(0.72 0.14 220)"></div>
+            <div class="meta"><strong>--sky</strong><span>0.72 0.14 220</span></div>
+          </div>
+          <div class="swatch">
+            <div class="chip" style="background: oklch(0.18 0.02 280)"></div>
+            <div class="meta"><strong>--card</strong><span>0.18 0.02 280</span></div>
+          </div>
+          <div class="swatch">
+            <div class="chip" style="background: oklch(0.25 0.02 280)"></div>
+            <div class="meta"><strong>--border</strong><span>0.25 0.02 280</span></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="two-col">
+        <div>
+          <h2>Tipografía</h2>
+          <div class="row">
+            <div class="label">hero h1 · 5xl→7xl</div>
+            <p class="type-sample" style="font-size: 52px; font-weight: 700">
+              Últimos <span class="gradient-text">posts</span>
+            </p>
+          </div>
+          <div class="row">
+            <div class="label">h2 sección · 4xl→5xl</div>
+            <p class="type-sample" style="font-size: 34px; font-weight: 700">
+              Optimización de rendimiento
+            </p>
+          </div>
+          <div class="row">
+            <div class="label">card title · 2xl</div>
+            <p class="type-sample" style="font-size: 22px; font-weight: 600">
+              Infinite Scroll con React
+            </p>
+          </div>
+          <div class="row">
+            <div class="label">body · 1.125rem / 1.75</div>
+            <p style="margin: 0; font-size: 18px; line-height: 1.75; max-width: 56ch">
+              Cuándo ejecutar código en el cliente o en el servidor, y el patrón para
+              evitar respuestas obsoletas.
+            </p>
+          </div>
+          <div class="row">
+            <div class="label">meta · sm</div>
+            <p style="margin: 0; font-size: 13px; color: var(--muted-foreground)">
+              8 de enero de 2026 · Next.js · 9 min de lectura
+            </p>
+          </div>
+          <div class="row">
+            <div class="label">mono · Geist Mono</div>
+            <p
+              style="
+                margin: 0;
+                font-family: var(--font-mono);
+                font-size: 13px;
+                color: var(--muted-foreground);
+              "
+            >
+              --font-mono · 100 900 · geist-mono-latin.woff2
+            </p>
+          </div>
+        </div>
+
+        <div>
+          <h2>Radios, sombras y movimiento</h2>
+          <div class="radii">
+            <div style="border-radius: calc(var(--radius) - 4px)">sm · 8px</div>
+            <div style="border-radius: calc(var(--radius) - 2px)">md · 10px</div>
+            <div style="border-radius: var(--radius)">lg · 12px</div>
+            <div style="border-radius: calc(var(--radius) + 4px)">xl · 16px</div>
+          </div>
+          <div class="row" style="margin-top: 18px">
+            <div class="label">shadow-sm</div>
+            <div
+              style="
+                background: var(--card);
+                border: 1px solid var(--border);
+                border-radius: var(--radius);
+                box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+                padding: 10px 14px;
+                font-size: 13px;
+              "
+            >
+              navbar · card
+            </div>
+          </div>
+          <div class="row">
+            <div class="label">hover:shadow-2xl</div>
+            <div
+              style="
+                background: var(--card);
+                border: 1px solid var(--border);
+                border-radius: var(--radius);
+                box-shadow: 0 25px 50px -12px color-mix(in oklch, var(--primary) 10%, rgb(0 0 0 / 0.25));
+                padding: 10px 14px;
+                font-size: 13px;
+              "
+            >
+              card en hover
+            </div>
+          </div>
+          <div class="row">
+            <div class="label">duraciones</div>
+            <p style="margin: 0; font-size: 13.5px; color: var(--muted-foreground)">
+              200ms diálogo · 300ms card · 400ms grilla (delay index×100)
+              · 500ms tabs e imagen · <code style="font-family: var(--font-mono)">animate-pulse</code> en orbes
+            </p>
+          </div>
+          <div class="row">
+            <div class="label">deuda</div>
+            <p style="margin: 0; font-size: 13.5px; color: var(--muted-foreground)">
+              <code style="font-family: var(--font-mono)">animate-blob</code> se usan en el
+              fondo animado pero no están definidos: los orbes quedan estáticos.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <h2>Componentes base</h2>
+      <div class="components">
+        <div class="card-demo">
+          <div class="cover-demo"></div>
+          <div class="body">
+            <div class="date">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="2" />
+                <path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" />
+              </svg>
+              30 de enero de 2026
+            </div>
+            <h3>Cache de posts y reducción de I/O en un blog Next.js</h3>
+            <p>Detalle técnico de los cambios para reducir TTFB y mejorar la experiencia.</p>
+            <div class="badges">
+              <span class="badge category">Performance</span>
+              <span class="badge tag-accent">cache</span>
+              <span class="badge tag-secondary">nextjs</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="row" style="padding-top: 0">
+            <div class="label">Button</div>
+            <div class="buttons">
+              <button class="btn default" type="button">Cargar más</button>
+              <button class="btn outline" type="button">Outline</button>
+              <button class="btn ghost" type="button">Ghost →</button>
+            </div>
+          </div>
+          <div class="row">
+            <div class="label">Input</div>
+            <label style="display: block">
+              <span class="label" style="display: block; margin-bottom: 6px">Buscar</span>
+              <input class="input" type="search" placeholder="Buscá un post…" />
+            </label>
+          </div>
+          <div class="row">
+            <div class="label">Badge</div>
+            <div class="badges">
+              <span class="badge category">Next.js</span>
+              <span class="badge tag-accent">server-actions</span>
+              <span class="badge tag-secondary">react</span>
+              <span class="badge">outline</span>
+            </div>
+          </div>
+          <div class="row">
+            <div class="label">Prose</div>
+            <div class="prose-demo">
+              <h4>Tipos condicionales</h4>
+              <p>
+                Un tipo condicional se lee como <code>T extends U ? X : Y</code> y permite
+                derivar tipos según el argumento. Ver
+                <a href="#componentes">la guía de Markdown</a>.
+              </p>
+              <blockquote>Regla mental: si el tipo depende del valor, no lo escribas a mano.</blockquote>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h2>Desvíos observados</h2>
+      <ul class="drift">
+        <li>
+          <code style="font-family: var(--font-mono)">slate-*</code> fuera de token en estados
+          vacíos y prev/next; <code style="font-family: var(--font-mono)">purple/blue/pink-*</code> en chips
+          de categoría y fondo animado.
+        </li>
+        <li>
+          <code style="font-family: var(--font-mono)">--sky</code> no está mapeado en
+          <code style="font-family: var(--font-mono)">@theme inline</code>: no existe la utilidad
+          <code style="font-family: var(--font-mono)">bg-sky</code>.
+        </li>
+        <li>
+          Degradado de tres colores repetido en cuatro titulares (navbar, hero, h1 del artículo y
+          <code style="font-family: var(--font-mono)">prose h1</code>).
+        </li>
+        <li>
+          Anchos de contenedor contradictorios: <code style="font-family: var(--font-mono)">max-w-6xl</code>
+          vs <code style="font-family: var(--font-mono)">max-w-5xl</code> vs
+          <code style="font-family: var(--font-mono)">max-w-4xl</code>; navbar sin ancho máximo.
+        </li>
+      </ul>
+
+      <footer class="board-footer">
+        Capturado de app/globals.css · app/layout.tsx · components/ui · data/categories.ts · lib/covers.ts
+        — las fuentes reales usan Geist; este tablero usa pilas del sistema por regla de artboard.
+      </footer>
+    </div>
+  </body>
+</html>
