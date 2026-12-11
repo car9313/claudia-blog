@@ -27,9 +27,9 @@ export default function Navbar() {
     }
 
     return (
-        <header className="sticky top-0 z-50 w-full border-t-2 border-foreground bg-background">
+        <header className="masthead sticky top-0 z-50 w-full border-t-2 border-foreground bg-background">
             <div className="mx-auto w-full max-w-5xl px-6">
-                <div className="flex items-end justify-between gap-6 border-b border-border pt-6 pb-4">
+                <div className="flex items-end justify-between gap-6 pt-6 pb-4">
                     <Link href="/" className="group block">
                         <span className="block font-serif text-[1.875rem] font-normal leading-none tracking-[-0.015em] text-foreground transition-colors group-hover:text-primary">
                             DevBlog

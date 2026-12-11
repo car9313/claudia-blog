@@ -540,6 +540,20 @@
   color: var(--shiki-dark);
 }
 
+/* --- Masthead: una sola línea, siempre --------------------------------
+   El filete del masthead se dibuja con un pseudo-elemento que se solapa 1px
+   con el contenido de abajo. Con un `border-b` común, el borde superior de
+   cada sección (`hero`, `title-header`) se apilaba justo debajo al scrollear y
+   la separación se veáa más gruesa, como si fueran dos líneas. */
+.masthead::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 1px;
+  background-color: var(--border);
+}
+
 /* --- Movimiento: informa, no adorna -------------------------------------
    Regla de la dirección: nada se mueve por decoración. Cada animación dice
    algo — esto es navegable, este es el destino, el artículo empieza acá —,
