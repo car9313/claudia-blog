@@ -18,8 +18,7 @@ const CARD_IMAGE_SIZES = '(max-width: 640px) calc(100vw - 2rem), (max-width: 102
 const PostCardComponent = ({ post }: PostCardProps) => {
     return (
         <Link href={`/blog/${post.slug}`} className="group block h-full">
-            <Card className="h-full transition-all duration-300 hover:shadow-2xl
-       hover:shadow-primary/10 hover:-translate-y-2 hover:border-primary/50 overflow-hidden bg-linear-to-br from-card via-card to-muted/20">
+            <Card className="h-full overflow-hidden shadow-none transition-colors hover:border-primary/60">
                 <div className="overflow-hidden">
                     {hasRealCover(post) ? (
                         <Image
@@ -28,7 +27,7 @@ const PostCardComponent = ({ post }: PostCardProps) => {
                             width={800}
                             height={400}
                             sizes={CARD_IMAGE_SIZES}
-                            className="w-full h-52 object-cover transition-transform duration-500 group-hover:scale-110"
+                            className="h-52 w-full object-cover"
                         />
                     ) : (
                         <CategoryCover category={post.category} />
@@ -36,12 +35,12 @@ const PostCardComponent = ({ post }: PostCardProps) => {
                 </div>
                 <CardHeader className="p-3">
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <Calendar className="h-4 w-4 text-accent" />
+                        <Calendar className="h-4 w-4" />
                         <time dateTime={post.dateRaw ?? post.date}>{post.date}</time>
                         <span aria-hidden="true">·</span>
                         <span>{post.readTime} de lectura</span>
                     </div>
-                    <CardTitle className="group-hover:text-primary transition-colors text-balance leading-tight line-clamp-2">
+                    <CardTitle className="font-serif group-hover:text-primary transition-colors text-balance leading-tight line-clamp-2">
                         {post.title}
                     </CardTitle>
                     <CardDescription className="text-pretty line-clamp-3">{post.excerpt}</CardDescription>
@@ -57,9 +56,9 @@ const PostCardComponent = ({ post }: PostCardProps) => {
                             </Badge>
                         ))}
                     </div>
-                    <div className="flex items-center gap-2 text-sm text-primary font-medium group-hover:gap-3 transition-all">
+                    <div className="flex items-center gap-2 text-sm text-primary font-medium">
                         <span>Leer más</span>
-                        <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                        <ArrowRight className="h-4 w-4" />
                     </div>
                 </CardContent>
             </Card>
