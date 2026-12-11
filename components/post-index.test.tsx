@@ -72,6 +72,18 @@ describe("PostIndex", () => {
 
     expect(html).not.toContain("<img");
   });
+
+  it("hints the destination with a decorative arrow and still opens one link", () => {
+    const html = render(<PostIndex posts={[makePost(1)]} />);
+
+    const arrow = html.match(/<span[^>]*index-row-arrow[^>]*>/)?.[0] ?? "";
+
+    expect(arrow).toContain('aria-hidden="true"');
+
+    // La flecha no es una puerta nueva: la fila sigue teniendo un solo enlace.
+    expect(html.match(/href="\/blog\//g)).toHaveLength(1);
+    expect(html).not.toContain("<button");
+  });
 });
 
 describe("PostsGrid empty state", () => {

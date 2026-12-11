@@ -41,6 +41,12 @@ que se estiran hacia el destino, botón de copiar con confirmación en el propio
 activo que se desliza, lámina con fade de 200 ms al cargar y toggle de tema. Reglas: CSS puro para las
 que no necesitan estado, ≤150 ms (200 ms la lámina), solo `transform` y `opacity`, sin dependencias
 nuevas, sin layout shift. `prefers-reduced-motion` se respeta de forma **global**, no por componente.
+Enmienda de T9: la amplitud anterior era imperceptible (150 ms sobre un filete de 2 px no se ve), así
+que los tiempos y los trazos suben —560 ms la lámina con un asentamiento vertical de 10 px, 220 ms
+los filetes de anterior/siguiente a 3 px, 200 ms la marca del filtro a 3 px y 180 ms el subrayado a
+2 px— y se admite `color`/`background-color` como propiedad animada (tinte de tinta al 3 % en la
+tarjeta y transición de tema de 220 ms); nada de degradados, sombras, escalado de contenido ni
+efectos de scroll.
 
 S7. Una pieza con carácter, elegida por la autora: la lámina del artículo se revela como una página
 impresa al entrar. Debe respetar `prefers-reduced-motion` (sin movimiento, solo el estado final) y no
@@ -62,6 +68,7 @@ Toda la copia visible del sitio queda en español.
 | T6 | S8 | no aplica (ver L6) | — |
 | T7 | verificación | inline | ver L7 |
 | T8 | S6 S7 (diagnóstico) | delegado: `app/animaciones/page.tsx`, `app/animaciones/page.test.tsx`, `components/motion-probe.tsx`, `app/globals.css` | pendiente |
+| T9 | S6 S7 (amplitud y repetición) | delegado: `app/globals.css`, `components/post-index.tsx`, `components/post-index.test.tsx`, `app/animaciones/page.tsx`, `app/animaciones/page.test.tsx`, `app/animaciones/animation-demo.tsx`, `app/animaciones/animation-demo.test.tsx` | pendiente |
 
 ## Log
 
@@ -86,3 +93,5 @@ L9. La autora reporta que no ve las animaciones. Evidencia recogida: las reglas 
 L10. Riesgo encontrado al revisar el CSS compilado: `.plate` usa `animation-fill-mode: both`, así que si la animación no arranca (pestaña en segundo plano, política del navegador) el encabezado del artículo queda con `opacity:0`. T8 lo corrige: el estado base tiene que ser el final visible.
 
 L11. T8 entregó: `.plate` sin fill mode (estado base = final visible, 420 ms y la misma curva, comentario en el CSS que explica por qué no es `both`, override de `prefers-reduced-motion` intacto); `/animaciones` en `app/animaciones/page.tsx` como página de demostración interna con `robots: { index: false, follow: false }` y sin enlaces hacia ella desde el sitio, con las cuatro interacciones reales (`.plate`, `.edge-link--prev`/`--next`, `.filter-ink` con `aria-current="page"`, `.link-ink`); `components/motion-probe.tsx` como sonda `'use client'` SSR-segura que muestra `Comprobando…` hasta el efecto y después `Movimiento reducido: sí|no` más el valor crudo de `(prefers-reduced-motion: reduce)`, con listener y limpieza; y `app/animaciones/page.test.tsx` con `renderToStaticMarkup` en Node (metadata noindex/nofollow, las cinco clases demo, el placeholder del servidor y que la sonda no rompa el render).
+
+L12. La autora reporta que no ve las interacciones; el padre verificó que no es un bug (el HTML prerenderizado trae `class="plate ..."` y las dos `edge-link`, el chunk CSS de esa página contiene las cuatro reglas y su sistema no pide movimiento reducido): el problema es la amplitud. T9 sube el movimiento a 560 ms con asentamiento de 10 px (`.plate`), 220 ms con filete de 3 px, tinte de tinta al 3 % y desplazamiento de 4 px del destino (`.edge-link`), 200 ms con filete de 3 px (`.filter-ink`) y 180 ms con subrayado de 2 px (`.link-ink`), suma una flecha decorativa al hover de la fila del índice y una transición de tema de 220 ms, y `/animaciones` gana «Repetir» (remonta la demo) y «Mostrar estado» (congela el hover) para que pueda verlas sin cazarlas.

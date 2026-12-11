@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 
 import { MotionProbe } from "@/components/motion-probe";
 
+import { AnimationDemo } from "./animation-demo";
+
 export const metadata: Metadata = {
   title: "Movimiento",
   description:
@@ -55,7 +57,8 @@ export default function AnimacionesPage() {
 
       <p className="mt-5 max-w-[60ch] text-lg leading-relaxed text-muted-foreground">
         Las cuatro micro-interacciones del sitio más la lámina del artículo, reunidas en una sola
-        página. Cada sección es el marcado real con su clase real, para poder comprobarla a mano.
+        página. Cada sección es el marcado real con su clase real, para poder comprobarla a mano:
+        «Repetir» vuelve a lanzar la entrada y «Mostrar estado» deja el hover a la vista.
       </p>
 
       <MotionProbe />
@@ -71,23 +74,25 @@ export default function AnimacionesPage() {
         className=".plate"
         sentence="Dice que el artículo empieza acá: la cabecera entra una sola vez, como una página impresa, sin retrasar la lectura."
       >
-        <div className="plate border border-border px-6 py-8">
-          <p className="flex flex-wrap items-baseline gap-x-2 font-mono text-[11px] uppercase tracking-[0.08em]">
-            <span className="text-primary">React</span>
-            <span aria-hidden="true" className="text-border">
-              ·
-            </span>
-            <span className="text-muted-foreground">rendimiento</span>
-          </p>
+        <AnimationDemo replay>
+          <div className="plate border border-border px-6 py-8">
+            <p className="flex flex-wrap items-baseline gap-x-2 font-mono text-[11px] uppercase tracking-[0.08em]">
+              <span className="text-primary">React</span>
+              <span aria-hidden="true" className="text-border">
+                ·
+              </span>
+              <span className="text-muted-foreground">rendimiento</span>
+            </p>
 
-          <p className="mt-3 font-serif text-3xl font-normal leading-[1.1] tracking-[-0.015em] text-balance text-foreground">
-            Una cabecera de ejemplo
-          </p>
+            <p className="mt-3 font-serif text-3xl font-normal leading-[1.1] tracking-[-0.015em] text-balance text-foreground">
+              Una cabecera de ejemplo
+            </p>
 
-          <p className="mt-3 text-lg leading-relaxed text-muted-foreground">
-            Este bloque es la lámina real: recargá la página para volver a verlo entrar.
-          </p>
-        </div>
+            <p className="mt-3 text-lg leading-relaxed text-muted-foreground">
+              Este bloque es la lámina real: tocá «Repetir» para volver a verlo entrar.
+            </p>
+          </div>
+        </AnimationDemo>
       </Section>
 
       <Section
@@ -96,33 +101,35 @@ export default function AnimacionesPage() {
         className=".edge-link .edge-link--prev .edge-link--next"
         sentence="Dicen hacia dónde sigue el recorrido: el filete crece desde el lado del destino, no desde el centro."
       >
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Link
-            href="/"
-            rel="prev"
-            className="edge-link edge-link--prev group flex flex-col gap-2 border border-border p-5 transition-colors hover:border-primary/60 focus-visible:border-primary/60"
-          >
-            <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
-              Anterior
-            </span>
-            <span className="font-serif text-lg text-foreground transition-colors group-hover:text-primary group-focus-visible:text-primary">
-              Volver al índice
-            </span>
-          </Link>
+        <AnimationDemo endStateLabel="Mostrar estado">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Link
+              href="/"
+              rel="prev"
+              className="edge-link edge-link--prev group flex flex-col gap-2 border border-border p-5 transition-colors hover:border-primary/60 focus-visible:border-primary/60"
+            >
+              <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+                Anterior
+              </span>
+              <span className="font-serif text-lg text-foreground transition-colors group-hover:text-primary group-focus-visible:text-primary">
+                Volver al índice
+              </span>
+            </Link>
 
-          <Link
-            href="/categorias"
-            rel="next"
-            className="edge-link edge-link--next group flex flex-col gap-2 border border-border p-5 transition-colors hover:border-primary/60 focus-visible:border-primary/60"
-          >
-            <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
-              Siguiente
-            </span>
-            <span className="font-serif text-lg text-foreground transition-colors group-hover:text-primary group-focus-visible:text-primary">
-              Explorar las categorías
-            </span>
-          </Link>
-        </div>
+            <Link
+              href="/categorias"
+              rel="next"
+              className="edge-link edge-link--next group flex flex-col gap-2 border border-border p-5 transition-colors hover:border-primary/60 focus-visible:border-primary/60"
+            >
+              <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+                Siguiente
+              </span>
+              <span className="font-serif text-lg text-foreground transition-colors group-hover:text-primary group-focus-visible:text-primary">
+                Explorar las categorías
+              </span>
+            </Link>
+          </div>
+        </AnimationDemo>
       </Section>
 
       <Section
@@ -158,22 +165,24 @@ export default function AnimacionesPage() {
         className=".link-ink"
         sentence="Dice que el texto es un enlace y que se puede seguir: el filete se dibuja de izquierda a derecha al pasar por encima."
       >
-        <p className="max-w-[66ch] leading-[1.75] text-foreground/90">
-          Si esto te sirvió, el{" "}
-          <a href="/rss.xml" className="link-ink text-primary">
-            feed RSS
-          </a>{" "}
-          avisa cuando publico algo nuevo, y en{" "}
-          <a
-            href="https://github.com/car9313"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="link-ink text-primary"
-          >
-            GitHub
-          </a>{" "}
-          está el resto de lo que hago.
-        </p>
+        <AnimationDemo endStateLabel="Mostrar estado">
+          <p className="max-w-[66ch] leading-[1.75] text-foreground/90">
+            Si esto te sirvió, el{" "}
+            <a href="/rss.xml" className="link-ink text-primary">
+              feed RSS
+            </a>{" "}
+            avisa cuando publico algo nuevo, y en{" "}
+            <a
+              href="https://github.com/car9313"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="link-ink text-primary"
+            >
+              GitHub
+            </a>{" "}
+            está el resto de lo que hago.
+          </p>
+        </AnimationDemo>
       </Section>
     </article>
   );

@@ -126,6 +126,19 @@
   p {
     text-wrap: pretty;
   }
+
+  /* El cambio de tema no debe dar un golpe seco: fondo, filetes y tinta se
+     mezclan en 220 ms. Va en la capa base a propósito, así cualquier transición
+     declarada por un componente (`.link-ink`, `.edge-link`) o por una utilidad
+     de Tailwind sigue mandando sobre ésta; solo suaviza lo que hoy salta. */
+  *,
+  ::before,
+  ::after {
+    transition:
+      background-color 220ms ease,
+      border-color 220ms ease,
+      color 220ms ease;
+  }
 }
 
 /* Enlace de salto: invisible hasta que recibe foco por teclado. */
@@ -530,32 +543,38 @@
 /* --- Movimiento: informa, no adorna -------------------------------------
    Regla de la dirección: nada se mueve por decoración. Cada animación dice
    algo — esto es navegable, este es el destino, el artículo empieza acá —,
-   dura menos de 200 ms y solo toca transform u opacity. Con
+   dura entre 180 y 220 ms (560 ms la lámina, que es la pieza con carácter) y
+   solo toca `transform`, `opacity` y color. Sin degradados, sin sombras, sin
+   escalar el contenido, sin efectos de scroll. La amplitud también importa:
+   una línea de 2 px movida en 150 ms no la ve nadie. Con
    `prefers-reduced-motion` todo queda en su estado final. */
 
 .link-ink {
   background-image: linear-gradient(currentColor, currentColor);
   background-repeat: no-repeat;
   background-position: 0 100%;
-  background-size: 0% 1px;
+  background-size: 0% 2px;
   transition:
-    background-size 140ms ease-out,
-    color 140ms ease-out;
+    background-size 180ms ease-out,
+    color 180ms ease-out;
 }
 
 .link-ink:hover,
 .link-ink:focus-visible {
-  background-size: 100% 1px;
+  background-size: 100% 2px;
 }
 
-/* La apertura del artículo se revela como una página impresa al entrar. */
+/* La apertura del artículo se revela como una página impresa al entrar: entra
+   desde 10 px más arriba, el pie se recorta y el bloque se asienta. */
 @keyframes plate-reveal {
   from {
     opacity: 0;
+    transform: translateY(-10px);
     clip-path: inset(0 0 10% 0);
   }
   to {
     opacity: 1;
+    transform: translateY(0);
     clip-path: inset(0 0 0 0);
   }
 }
@@ -563,12 +582,22 @@
 /* Sin relleno (`both`): el estado base es el final visible, así que si la
    animación no arranca (pestaña en segundo plano) el encabezado se lee igual. */
 .plate {
-  animation: plate-reveal 420ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  animation: plate-reveal 560ms cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 /* El filete de anterior/siguiente se estira hacia el destino. */
 .edge-link {
   position: relative;
+  transition:
+    background-color 220ms ease-out,
+    border-color 220ms ease-out;
+}
+
+/* Tinte de tinta al 3 %: se lee como papel mojado, no como un botón. */
+.edge-link:hover,
+.edge-link:focus-visible,
+[data-demo-state="shown"] .edge-link {
+  background-color: color-mix(in oklch, var(--foreground) 3%, transparent);
 }
 
 .edge-link::after {
@@ -576,10 +605,10 @@
   position: absolute;
   inset-inline: 0;
   bottom: -1px;
-  height: 2px;
+  height: 3px;
   background-color: var(--primary);
   transform: scaleX(0);
-  transition: transform 150ms ease-out;
+  transition: transform 220ms ease-out;
 }
 
 .edge-link--prev::after {
@@ -590,9 +619,29 @@
   transform-origin: right;
 }
 
+/* El destino se mueve 4 px hacia donde lleva el enlace, no hacia el centro. */
+.edge-link > :last-child {
+  transition:
+    transform 220ms ease-out,
+    color 220ms ease-out;
+}
+
 .edge-link:hover::after,
-.edge-link:focus-visible::after {
+.edge-link:focus-visible::after,
+[data-demo-state="shown"] .edge-link::after {
   transform: scaleX(1);
+}
+
+.edge-link--prev:hover > :last-child,
+.edge-link--prev:focus-visible > :last-child,
+[data-demo-state="shown"] .edge-link--prev > :last-child {
+  transform: translateX(-4px);
+}
+
+.edge-link--next:hover > :last-child,
+.edge-link--next:focus-visible > :last-child,
+[data-demo-state="shown"] .edge-link--next > :last-child {
+  transform: translateX(4px);
 }
 
 /* La marca de tinta del filtro activo se desliza, no aparece de golpe. */
@@ -605,15 +654,41 @@
   position: absolute;
   inset-inline: 0;
   bottom: -1px;
-  height: 2px;
+  height: 3px;
   background-color: var(--primary);
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 160ms ease-out;
+  transition: transform 200ms ease-out;
 }
 
 .filter-ink[aria-current="page"]::after {
   transform: scaleX(1);
+}
+
+/* La fila del índice anuncia su destino con una flecha que entra desde la
+   izquierda. No es un enlace: la fila entera ya lo es, y una segunda puerta
+   rompería la lectura con teclado. */
+.index-row-arrow {
+  display: inline-block;
+  margin-left: 0.5rem;
+  opacity: 0;
+  transform: translateX(-4px);
+  transition:
+    opacity 180ms ease-out,
+    transform 180ms ease-out;
+}
+
+.index-row:hover .index-row-arrow,
+.index-row:focus-visible .index-row-arrow {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* Estado final forzado de las demos de /animaciones: un hover no se puede
+   disparar con un botón, así que el envoltorio marca el estado y las reglas de
+   arriba comparten selector con él en vez de duplicar valores. */
+[data-demo-state="shown"] .link-ink {
+  background-size: 100% 2px;
 }
 
 /* Un solo interruptor para todo el sitio: quien pide menos movimiento lo pide

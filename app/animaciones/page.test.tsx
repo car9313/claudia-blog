@@ -45,4 +45,12 @@ describe("/animaciones", () => {
   it("renders the client probe inside the page tree without throwing", () => {
     expect(() => renderToStaticMarkup(<AnimacionesPage />)).not.toThrow();
   });
+
+  it("gives the author a way to replay the plate and to hold the hover states", () => {
+    // La página es una herramienta de revisión: lo que se mira tiene que poder
+    // repetirse o congelarse sin perseguir el ratón.
+    expect(html).toContain("Repetir");
+    expect(html).toContain("Mostrar estado");
+    expect(html).toContain('data-demo-state="idle"');
+  });
 });

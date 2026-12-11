@@ -19,7 +19,7 @@ interface PostIndexRowProps {
 export const PostIndexRow = ({ post, number }: PostIndexRowProps) => (
     <Link
         href={`/blog/${post.slug}`}
-        className="group grid grid-cols-1 gap-x-6 gap-y-1 py-5 md:grid-cols-[3rem_1fr_9rem_7rem] md:items-baseline"
+        className="index-row group grid grid-cols-1 gap-x-6 gap-y-1 py-5 md:grid-cols-[3rem_1fr_9rem_7rem] md:items-baseline"
     >
         <span
             aria-hidden="true"
@@ -44,6 +44,11 @@ export const PostIndexRow = ({ post, number }: PostIndexRowProps) => (
             <time dateTime={post.dateRaw ?? post.date}>{post.date}</time>
             <span aria-hidden="true"> · </span>
             {post.readTime}
+            {/* La flecha dice que la fila entera es una puerta; es decorativa
+                porque el enlace ya es la fila. */}
+            <span aria-hidden="true" className="index-row-arrow">
+                →
+            </span>
         </span>
     </Link>
 )
