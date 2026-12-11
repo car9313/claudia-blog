@@ -5,7 +5,7 @@ export default function Hero() {
         Bienvenido al blog
       </p>
 
-      <h1 className="font-serif text-5xl font-normal leading-[1.05] tracking-[-0.015em] text-foreground text-balance md:text-7xl">
+      <h1 className="font-serif text-4xl font-normal leading-[1.05] tracking-[-0.015em] text-foreground text-balance sm:text-5xl md:text-7xl">
         Aprende Desarrollo
         <br />
         Web Moderno
