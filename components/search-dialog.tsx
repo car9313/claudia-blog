@@ -1,10 +1,9 @@
 'use client'
 
 import { useState, useRef, useCallback, startTransition, useEffect } from 'react'
-import { Search, X, Loader2, ArrowRight } from 'lucide-react'
+import { Search, X, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { PostSummary } from '@/lib/posts.types'
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card'
 import Link from 'next/link'
 import { useDebounce } from '@/hooks/use-debounce'
 import { searchPostsServer } from '@/lib/actions/searchPosts'
@@ -148,25 +147,31 @@ export function SearchDialog() {
                     )}
 
                     {results.length > 0 && (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <ul className="border-t border-border">
                             {results.map((post) => (
-                                <Link key={post.slug} href={`/blog/${post.slug}`}
-                                    onClick={() => setOpen(false)}
-                                    className="group">
-                                    <Card className="h-full transition-all hover:shadow-lg hover:border-primary/50">
-                                        <CardHeader>
-                                            <CardTitle className="text-lg group-hover:text-primary transition-colors flex items-start justify-between gap-2">
-                                                <span className="text-balance">{post.title}</span>
-                                                <ArrowRight className="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1" />
-                                            </CardTitle>
-                                        </CardHeader>
-                                        <CardContent>
-                                            <p className="text-sm text-muted-foreground line-clamp-2 text-pretty">{post.excerpt}</p>
-                                        </CardContent>
-                                    </Card>
-                                </Link>
+                                <li key={post.slug} className="border-b border-border">
+                                    <Link
+                                        href={`/blog/${post.slug}`}
+                                        onClick={() => setOpen(false)}
+                                        className="group block py-4"
+                                    >
+                                        <span className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                                            <span className="font-serif text-lg text-foreground group-hover:text-primary group-hover:underline group-hover:underline-offset-4 group-focus-visible:text-primary group-focus-visible:underline group-focus-visible:underline-offset-4">
+                                                {post.title}
+                                            </span>
+                                            <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+                                                {post.category}
+                                                <span aria-hidden="true"> · </span>
+                                                <time dateTime={post.dateRaw ?? post.date}>{post.date}</time>
+                                            </span>
+                                        </span>
+                                        <span className="mt-1 block text-sm text-muted-foreground line-clamp-2 text-pretty">
+                                            {post.excerpt}
+                                        </span>
+                                    </Link>
+                                </li>
                             ))}
-                        </div>
+                        </ul>
                     )}
                 </div>
             </DialogContent>
