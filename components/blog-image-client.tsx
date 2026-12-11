@@ -114,7 +114,7 @@ export default function BlogImageClient({
           role="alert"
           className="pointer-events-auto w-full h-full flex items-center justify-center"
         >
-          <div className="max-w-2xl w-full text-center bg-white/90 dark:bg-slate-900/70 border border-border rounded-lg p-6 mx-4">
+          <div className="max-w-2xl w-full text-center bg-background/90 border border-border rounded-md p-6 mx-4">
             <div className="flex flex-col items-center gap-3">
               <div className="p-3 rounded-full bg-muted/10">
                 <ImageIcon className="w-6 h-6 text-muted-foreground" aria-hidden="true" />

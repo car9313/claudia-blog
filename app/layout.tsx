@@ -1,7 +1,6 @@
 import { Metadata } from "next";
 import localFont from "next/font/local";
 import { ThemeProvider } from "@/components/theme-provider";
-import AnimatedBackground from "@/components/animated-background";
 import { site } from "@/lib/site";
 
 import "./globals.css";
@@ -62,13 +61,17 @@ export default function RootLayout({
       >
         <ThemeProvider
           attribute="class"
-          defaultTheme="dark"
+          defaultTheme="light"
           enableSystem
           disableTransitionOnChange
         >
-          <AnimatedBackground />
+          <a className="skip-link" href="#contenido">
+            Saltar al contenido
+          </a>
           <Navbar />
-          <main className="min-h-screen ">{children}</main>
+          <main id="contenido" className="min-h-screen">
+            {children}
+          </main>
           <Footer />
         </ThemeProvider>
       </body>

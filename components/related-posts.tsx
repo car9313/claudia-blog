@@ -1,14 +1,16 @@
 import Link from "next/link"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { ArrowRight } from "lucide-react"
+
 import { Post } from "@/lib/posts.types"
-
-
 
 interface RelatedPostsProps {
     posts: Post[]
 }
 
+/**
+ * Posts relacionados como filas de filete, igual que el índice: título en
+ * serif, categoría y fecha en mono. Sin tarjeta, sin sombra, sin acento de
+ * color; el hover sólo subraya el título.
+ */
 export function RelatedPosts({ posts }: RelatedPostsProps) {
     if (posts.length === 0) {
         return null
@@ -16,24 +18,29 @@ export function RelatedPosts({ posts }: RelatedPostsProps) {
 
     return (
         <>
-            <h2 className="text-2xl font-bold mb-6 text-balance">Posts Relacionados</h2>
-            <div className="grid gap-4 md:grid-cols-3">
+            <h2 className="mb-6 font-serif text-2xl font-normal tracking-[-0.01em] text-balance text-foreground">
+                Posts Relacionados
+            </h2>
+            <ul className="border-t border-border">
                 {posts.map((post) => (
-                    <Link key={post.slug} href={`/blog/${post.slug}`} className="group">
-                        <Card className="h-full transition-all hover:shadow-lg hover:border-primary/50">
-                            <CardHeader>
-                                <CardTitle className="text-lg group-hover:text-primary transition-colors flex items-start justify-between gap-2">
-                                    <span className="text-balance">{post.title}</span>
-                                    <ArrowRight className="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1" />
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent>
-                                <p className="text-sm text-muted-foreground line-clamp-2 text-pretty">{post.excerpt}</p>
-                            </CardContent>
-                        </Card>
-                    </Link>
+                    <li key={post.slug} className="border-b border-border">
+                        <Link
+                            href={`/blog/${post.slug}`}
+                            className="group grid grid-cols-1 gap-x-6 gap-y-1 py-5 md:grid-cols-[1fr_9rem_7rem] md:items-baseline"
+                        >
+                            <span className="font-serif text-lg text-foreground group-hover:text-primary group-hover:underline group-hover:underline-offset-4 group-focus-visible:text-primary group-focus-visible:underline group-focus-visible:underline-offset-4">
+                                {post.title}
+                            </span>
+                            <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground md:text-right">
+                                {post.category}
+                            </span>
+                            <span className="font-mono text-[11px] text-muted-foreground md:text-right">
+                                <time dateTime={post.dateRaw ?? post.date}>{post.date}</time>
+                            </span>
+                        </Link>
+                    </li>
                 ))}
-            </div>
+            </ul>
         </>
     )
 }

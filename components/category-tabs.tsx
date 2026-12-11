@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { motion } from 'framer-motion';
 import { useState } from "react";
 
 interface CategoryTabsProps {
@@ -24,29 +23,35 @@ export function CategoryTabs({
     };
 
     return (
-        <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.3 }}
-            className="w-full max-w-4xl mx-auto mb-12 px-4">
-            <div className="flex flex-wrap justify-center gap-2 p-2  rounded-full border-b border-border/40 shadow-lg bg-linear-to-br from-card via-card to-muted/20">
-                {categories.map((category) => (
-                    <Link
-                        key={category}
-                        href={`categorias/?${createQueryString("category", category)}`}
-                        onClick={() => {
-                            setActiveCategory(category)
-                        }}
-                        className={
-                            `px-4 py-2 hover:scale-90 rounded-full transition-all duration-500 ${activeCategory === category
-                                ? "bg-secondary  bg-linear-to-r from-purple-100 to-pink-100 dark:from-purple-900/50 dark:to-pink-900/50 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-700"
-                                : "bg-linear-to-r from-blue-50 to-purple-50 dark:from-blue-900/50 dark:to-purple-900/50 border-blue-200 dark:border-blue-700 text-blue-700 dark:text-blue-300"
-                            }`}
-                    >
-                        {category}
-                    </Link>
-                ))}
-            </div>
-        </motion.div>
+        <nav
+            aria-label="Filtrar por categoría"
+            className="mx-auto mb-12 w-full max-w-5xl px-6"
+        >
+            <ul className="flex flex-wrap gap-x-5 gap-y-2 border-b border-border pb-4">
+                {categories.map((category) => {
+                    const isActive = activeCategory === category;
+
+                    return (
+                        <li key={category}>
+                            <Link
+                                href={`categorias/?${createQueryString("category", category)}`}
+                                aria-current={isActive ? "page" : undefined}
+                                onClick={() => {
+                                    setActiveCategory(category)
+                                }}
+                                className={
+                                    `font-mono text-[11px] uppercase tracking-[0.08em] border-b-2 pb-1 transition-colors ${isActive
+                                        ? "text-primary border-primary"
+                                        : "text-muted-foreground border-transparent hover:text-primary"
+                                    }`
+                                }
+                            >
+                                {category}
+                            </Link>
+                        </li>
+                    );
+                })}
+            </ul>
+        </nav>
     );
 }

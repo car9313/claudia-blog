@@ -163,6 +163,52 @@ function toClassNameList(value: unknown): string[] {
   return [];
 }
 
+/* --- Plugin: un solo h1 por artículo, y es el del frontmatter --- */
+
+/**
+ * La página del artículo ya renderiza el título desde el frontmatter, así que el
+ * cuerpo no puede aportar ningún `h1`: un `# Título` al principio repetiría el
+ * título en pantalla, y cualquier otro `# ...` más abajo dejaría dos o más
+ * encabezados de nivel 1 en el documento. Por eso el primer `h1` del cuerpo se
+ * descarta y el resto baja a `h2`. Los demás niveles no se tocan y el contenido
+ * del post no se reescribe.
+ */
+export function normalizeHeadingLevels() {
+  return (tree: Node) => {
+    if (!("children" in tree)) return;
+
+    const children = (tree as Parent).children;
+    let index = 0;
+
+    // Los saltos de línea sueltos antes del título no cuentan como bloque.
+    while (index < children.length) {
+      const node = children[index];
+      const value = "value" in node ? String(node.value ?? "") : "";
+      if (node.type === "text" && value.trim() === "") {
+        index += 1;
+        continue;
+      }
+      break;
+    }
+
+    const first = children[index];
+    if (
+      first &&
+      first.type === "heading" &&
+      "depth" in first &&
+      first.depth === 1
+    ) {
+      children.splice(index, 1);
+    }
+
+    visit(tree as Parent, "heading", (node: Node) => {
+      if ("depth" in node && node.depth === 1) {
+        (node as { depth: number }).depth = 2;
+      }
+    });
+  };
+}
+
 /* --- Tipos para rehype-react components --- */
 type RehypeImgProps = React.ImgHTMLAttributes<HTMLImageElement> & {
   "data-inline"?: boolean | "true" | "false";
@@ -236,6 +282,7 @@ async function renderContent(
     const highlighted = await unified()
       .use(remarkParse)
       .use(remarkGfm)
+      .use(normalizeHeadingLevels)
       .use(remarkRehype, { allowDangerousHtml: true })
       .use(rehypeSanitize)
       .use(normalizeCodeLanguages)
@@ -250,6 +297,7 @@ async function renderContent(
   const plain = await unified()
     .use(remarkParse)
     .use(remarkGfm)
+    .use(normalizeHeadingLevels)
     .use(remarkRehype, { allowDangerousHtml: true })
     .use(rehypeSanitize)
     .use(normalizeCodeLanguages)

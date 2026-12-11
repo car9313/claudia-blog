@@ -1,0 +1,21 @@
+{
+  "arrangement": "free",
+  "positions": {
+    "system": {
+      "x": 0,
+      "y": 135
+    },
+    "01-papel-y-tinta.html": {
+      "x": 1520,
+      "y": 135
+    },
+    "02-consola.html": {
+      "x": 3044,
+      "y": 71
+    },
+    "03-bloque-de-color.html": {
+      "x": 4171,
+      "y": 0
+    }
+  }
+}

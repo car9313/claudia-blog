@@ -15,7 +15,6 @@ import {
   serializeJsonLd,
   site,
 } from "@/lib/site";
-import { Badge } from "@/components/ui/badge";
 import { RelatedPosts } from "@/components/related-posts";
 import { Calendar, User, Clock, ArrowLeft, ArrowRight } from "lucide-react";
 
@@ -87,55 +86,39 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const { prevPost, nextPost } = prevNext;
 
   return (
-    <div className="container py-12 mx-auto max-w-4xl px-6">
+    <div className="mx-auto w-full max-w-3xl px-6 py-12">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLd }}
       />
-      <article className="mx-auto">
-        <header className="mb-16 space-y-6">
-          <div className="flex flex-wrap gap-2">
-            <Badge
-              variant="secondary"
-              className="px-4 py-2 text-sm bg-primary/10 text-primary border-primary/20"
-            >
-              {post.category}
-            </Badge>
-            {post.tags.map((tag, index) => {
-              const colors = [
-                "border-secondary/30 text-secondary",
-                "border-accent/30 text-accent",
-              ];
-              return (
-                <Badge
-                  key={tag}
-                  variant="outline"
-                  className={`px-4 py-2 text-sm ${colors[index % colors.length]}`}
-                >
-                  {tag}
-                </Badge>
-              );
-            })}
-          </div>
-          <h1 className="text-4xl md:text-6xl font-bold tracking-tight text-balance leading-tight bg-linear-to-r from-primary via-secondary to-accent bg-clip-text text-transparent">
+      <article>
+        <header className="mb-12 space-y-6">
+          <p className="flex flex-wrap items-baseline gap-x-2 font-mono text-[11px] uppercase tracking-[0.08em]">
+            <span className="text-primary">{post.category}</span>
+            {post.tags.map((tag) => (
+              <span key={tag} className="flex items-baseline gap-x-2">
+                <span aria-hidden="true" className="text-border">
+                  ·
+                </span>
+                <span className="text-muted-foreground">{tag}</span>
+              </span>
+            ))}
+          </p>
+          <h1 className="font-serif text-4xl md:text-5xl font-normal leading-[1.08] tracking-[-0.015em] text-balance text-foreground">
             {post.title}
           </h1>
-          <p className="text-xl md:text-2xl text-muted-foreground text-pretty leading-relaxed">
+          <p className="text-lg md:text-xl text-muted-foreground text-pretty leading-relaxed">
             {post.excerpt}
           </p>
-          <div className="flex flex-wrap items-center gap-6 text-sm text-muted-foreground pt-6 border-t border-border">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border pt-5 font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
             {post.author && (
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 bg-primary/10 rounded-full">
-                  <User className="h-4 w-4 text-primary" />
-                </div>
-                <span>{post.author}</span>
-              </div>
+              <span className="inline-flex items-center gap-1.5">
+                <User className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {post.author}
+              </span>
             )}
-            <div className="flex items-center gap-2">
-              <div className="p-1.5 bg-secondary/10 rounded-full">
-                <Calendar className="h-4 w-4 text-secondary" />
-              </div>
+            <span className="inline-flex items-center gap-1.5">
+              <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <time dateTime={post.dateRaw ?? post.date}>
                 {new Date(post.dateRaw ?? post.date).toLocaleDateString(
                   "es-ES",
@@ -146,18 +129,16 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                   },
                 )}
               </time>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="p-1.5 bg-accent/10 rounded-full">
-                <Clock className="h-4 w-4 text-accent" />
-              </div>
-              <span>{readingTime} min de lectura</span>
-            </div>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              {readingTime} min de lectura
+            </span>
           </div>
         </header>
 
         {post.image && (
-          <div className="mb-16 rounded-2xl overflow-hidden shadow-2xl border-2 border-border">
+          <div className="mt-12 mb-12 w-full rounded-none border border-border shadow-none">
             <Image
               src={post.image}
               alt={post.title}
@@ -167,18 +148,29 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           </div>
         )}
 
-        <div className="prose w-full max-w-none mb-20">{content}</div>
+        <div className="prose w-full mb-20">{content}</div>
 
         {/* Previous / Next */}
-        <nav className="max-w-4xl mx-auto flex flex-col md:flex-row justify-center md:justify-between items-center gap-2 mt-12 mb-8">
+        <nav
+          aria-label="Otros artículos"
+          className="mt-16 mb-8 grid gap-4 sm:grid-cols-2"
+        >
           {prevPost ? (
             <Link
               href={`/blog/${prevPost.slug}`}
               rel="prev"
-              className="inline-flex items-center gap-2 px-4 py-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-lg text-sm text-slate-700 dark:text-slate-300 transition-colors"
+              className="group flex flex-col gap-2 border border-border p-5 transition-colors hover:border-primary/60 focus-visible:border-primary/60"
             >
-              <ArrowLeft className="w-4 h-4" />
-              <span className="truncate max-w-50">{prevPost.title}</span>
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+                <ArrowLeft
+                  className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                Anterior
+              </span>
+              <span className="font-serif text-lg text-foreground transition-colors group-hover:text-primary group-focus-visible:text-primary">
+                {prevPost.title}
+              </span>
             </Link>
           ) : (
             <div />
@@ -187,10 +179,18 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             <Link
               href={`/blog/${nextPost.slug}`}
               rel="next"
-              className="inline-flex items-center gap-2 px-4 py-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-lg text-sm text-slate-700 dark:text-slate-300 transition-colors"
+              className="group flex flex-col gap-2 border border-border p-5 transition-colors hover:border-primary/60 focus-visible:border-primary/60"
             >
-              <span className="truncate max-w-50">{nextPost.title}</span>
-              <ArrowRight className="w-4 h-4" />
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+                Siguiente
+                <ArrowRight
+                  className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                  aria-hidden="true"
+                />
+              </span>
+              <span className="font-serif text-lg text-foreground transition-colors group-hover:text-primary group-focus-visible:text-primary">
+                {nextPost.title}
+              </span>
             </Link>
           ) : (
             <div />
