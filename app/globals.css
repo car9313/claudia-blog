@@ -560,8 +560,10 @@
   }
 }
 
+/* Sin relleno (`both`): el estado base es el final visible, así que si la
+   animación no arranca (pestaña en segundo plano) el encabezado se lee igual. */
 .plate {
-  animation: plate-reveal 420ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  animation: plate-reveal 420ms cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 /* El filete de anterior/siguiente se estira hacia el destino. */

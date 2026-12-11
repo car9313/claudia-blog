@@ -61,6 +61,7 @@ Toda la copia visible del sitio queda en español.
 | T5 | S5 S6 S7 | inline | `3280b39` |
 | T6 | S8 | no aplica (ver L6) | — |
 | T7 | verificación | inline | ver L7 |
+| T8 | S6 S7 (diagnóstico) | delegado: `app/animaciones/page.tsx`, `app/animaciones/page.test.tsx`, `components/motion-probe.tsx`, `app/globals.css` | pendiente |
 
 ## Log
 
@@ -79,3 +80,9 @@ L6. Corrección de un diagnóstico propio: S8 daba por hecho un `date` sin comil
 L7. Verificación de P0: 163 tests en 16 archivos, `tsc --noEmit` y `eslint` limpios, `next build` con los 14 posts prerenderizados. Tests nuevos: `components/footer.test.tsx`, `app/sobre-mi/page.test.tsx`, `lib/series.test.ts`, `lib/start-here.test.ts`, más dos casos de serie en `components/post-index.test.tsx`.
 
 L8. La rama sale de `feat/rediseno-papel-y-tinta`, no de `dev`: el PR #16 todavía no está mergeado y estas superficies usan sus tokens y su navbar. Cuando #16 entre, el PR de esta rama se re-apunta a `dev`.
+
+L9. La autora reporta que no ve las animaciones. Evidencia recogida: las reglas sí viajan al build de producción (`.next/static/chunks/9e084958a0b99007.css` contiene `.plate{animation:.42s cubic-bezier(.22,.61,.36,1) both plate-reveal}`, `.edge-link:after`, `.filter-ink:after` y `.link-ink` correctamente compiladas). Tres causas reales, en orden de probabilidad: (a) de las cuatro interacciones, tres son solo al hover y una ocurre una vez al cargar durante 420 ms; (b) los tres previews de Vercel responden `302` por protección de deployment, así que si abrió la URL sin sesión vio la pantalla de login de Vercel y no el sitio; (c) si Windows tiene desactivados los efectos de animación, el bloque global de `prefers-reduced-motion` apaga todo, que es el comportamiento buscado.
+
+L10. Riesgo encontrado al revisar el CSS compilado: `.plate` usa `animation-fill-mode: both`, así que si la animación no arranca (pestaña en segundo plano, política del navegador) el encabezado del artículo queda con `opacity:0`. T8 lo corrige: el estado base tiene que ser el final visible.
+
+L11. T8 entregó: `.plate` sin fill mode (estado base = final visible, 420 ms y la misma curva, comentario en el CSS que explica por qué no es `both`, override de `prefers-reduced-motion` intacto); `/animaciones` en `app/animaciones/page.tsx` como página de demostración interna con `robots: { index: false, follow: false }` y sin enlaces hacia ella desde el sitio, con las cuatro interacciones reales (`.plate`, `.edge-link--prev`/`--next`, `.filter-ink` con `aria-current="page"`, `.link-ink`); `components/motion-probe.tsx` como sonda `'use client'` SSR-segura que muestra `Comprobando…` hasta el efecto y después `Movimiento reducido: sí|no` más el valor crudo de `(prefers-reduced-motion: reduce)`, con listener y limpieza; y `app/animaciones/page.test.tsx` con `renderToStaticMarkup` en Node (metadata noindex/nofollow, las cinco clases demo, el placeholder del servidor y que la sonda no rompa el render).
