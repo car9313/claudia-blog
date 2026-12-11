@@ -5,6 +5,8 @@ excerpt: "Técnicas y mejores prácticas para optimizar el rendimiento de tus ap
 category: "Next.js"
 tags: ["nextjs", "performance", "optimization"]
 author: "Claudia"
+series: "Optimización de rendimiento"
+seriesOrder: 1
 ---
 
 # Optimización de Rendimiento en Next.js

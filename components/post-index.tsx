@@ -27,8 +27,15 @@ export const PostIndexRow = ({ post, number }: PostIndexRowProps) => (
         >
             {String(number).padStart(2, '0')}
         </span>
-        <span className="font-serif text-xl leading-snug tracking-[-0.01em] text-foreground group-hover:text-primary group-hover:underline group-hover:underline-offset-4 group-focus-visible:text-primary group-focus-visible:underline group-focus-visible:underline-offset-4 md:text-2xl">
-            {post.title}
+        <span className="flex flex-col gap-1">
+            <span className="font-serif text-xl leading-snug tracking-[-0.01em] text-foreground group-hover:text-primary group-hover:underline group-hover:underline-offset-4 group-focus-visible:text-primary group-focus-visible:underline group-focus-visible:underline-offset-4 md:text-2xl">
+                {post.title}
+            </span>
+            {post.series && (
+                <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+                    Serie · {post.series}
+                </span>
+            )}
         </span>
         <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground md:text-right">
             {post.category}

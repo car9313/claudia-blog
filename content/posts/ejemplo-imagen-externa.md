@@ -5,6 +5,8 @@ excerpt: "Demostrando el nuevo sistema de imágenes con soporte para URLs extern
 author: "Claudia"
 category: "Tutorial"
 tags: ["imagenes", "tutorial", "markdown"]
+series: "SafeImage"
+seriesOrder: 1
 ---
 
 # Sistema de Imágenes Mejorado

@@ -81,3 +81,17 @@ describe("PostsGrid empty state", () => {
     expect(html).toContain("No hay artículos en esta categoría");
   });
 });
+
+describe("series label in the index", () => {
+  it("names the series when the post belongs to one", () => {
+    const html = render(
+      <PostIndex posts={[{ ...makePost(1), series: "SafeImage", seriesOrder: 2 }]} />,
+    );
+
+    expect(html).toContain("Serie · SafeImage");
+  });
+
+  it("adds no series label to a standalone post", () => {
+    expect(render(<PostIndex posts={[makePost(1)]} />)).not.toContain("Serie ·");
+  });
+});

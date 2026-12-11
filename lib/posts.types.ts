@@ -13,6 +13,10 @@ export interface Post {
     dateRaw: string
     published: boolean
     image?: string
+    /** Nombre de la serie a la que pertenece el post, si pertenece a alguna. */
+    series?: string
+    /** Posición dentro de la serie, desde 1. */
+    seriesOrder?: number
 }
 
 /**
@@ -20,5 +24,17 @@ export interface Post {
  */
 export type PostSummary = Pick<
     Post,
-    "id" | "slug" | "title" | "excerpt" | "category" | "author" | "tags" | "readTime" | "date" | "dateRaw" | "image"
+    | "id"
+    | "slug"
+    | "title"
+    | "excerpt"
+    | "category"
+    | "author"
+    | "tags"
+    | "readTime"
+    | "date"
+    | "dateRaw"
+    | "image"
+    | "series"
+    | "seriesOrder"
 >

@@ -6,6 +6,8 @@ category: "JavaScript"
 tags: ["intersection-observer", "javascript", "performance", "web-api", "vanilla-js"]
 author: "Claudia"
 readTime: "15 min"
+series: "Intersection Observer"
+seriesOrder: 1
 ---
 
 # Intersection Observer API: La Guía Definitiva

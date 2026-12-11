@@ -5,6 +5,8 @@ excerpt: "Código completo de `components/safe-image.tsx` con comentarios explic
 category: "Next.js"
 tags: [nextjs,image,responsive,annotated]
 author: "Claudia"
+series: "SafeImage"
+seriesOrder: 4
 ---
 
 # SafeImage — código completo anotado
