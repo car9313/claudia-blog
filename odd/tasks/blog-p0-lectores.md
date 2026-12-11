@@ -1,0 +1,81 @@
+# Blog con lectores (P0)
+
+Rama `feat/blog-p0-lectores`, apilada sobre `feat/rediseno-papel-y-tinta` (PR #16) porque el rediseño
+todavía no está mergeado y estas superficies usan sus tokens y su navbar.
+
+Objetivo: convertir el blog de "índice cronológico de 14 posts" en un blog con identidad de autora,
+agrupación con sentido y una razón para volver. Es la fase P0 del análisis de blogs de referencia
+(Comeau, overreacted, Julia Evans, Lee Robinson, Maggie Appleton): chrome mínimo, agrupación, puerta de
+regreso, identidad e entrada curada.
+
+## Specs
+
+S1. El footer no puede apuntar a plataformas peladas. Hoy `components/Footer.tsx:11-13` enlaza
+`https://github.com`, `https://twitter.com` y `https://linkedin.com` — un lector que hace clic termina
+en la home de GitHub. Decisión de la autora: **"GitHub + RSS solamente"**. El único perfil publicado es
+`https://github.com/car9313` (confirmado por el remoto `car9313/claudia-blog`) y el feed `/rss.xml`.
+No se publica ningún otro perfil y no queda ninguna URL de plataforma sin perfil.
+
+S2. Existe una página `/sobre-mi`, alcanzable desde el navbar y desde el footer, que dice qué sabe
+hacer la autora. Decisión de la autora: **"Solo lo profesional, sin nombrar empresa"**. Contenido
+permitido: cinco años desarrollando Angular empresarial, landings React en producción y trabajo con IA
+aplicada; el español como idioma en que escribe. Contenido prohibido: nombres de empresas (Datys, TAWA,
+Axentra), nombres de clientes o productos internos, país o ciudad de residencia, y cualquier dato
+personal. La página no es un CV: es la identidad de autora del blog.
+
+S3. Las series que ya existen en el contenido se pueden declarar en el frontmatter y se ven.
+Las tres series latentes: `SafeImage` (cuatro posts), `Optimización de rendimiento` (tres, incluido el
+de 2024) e `Intersection Observer / Infinite Scroll` (dos). Un post con serie muestra "Parte N de M"
+en la cabecera del artículo y navegación anterior/siguiente **dentro de la serie**; el índice muestra
+el nombre de la serie en la fila del post. Un post sin serie se comporta exactamente como hoy.
+
+S4. El índice tiene una entrada curada, "Empezá acá", con cinco posts elegidos a mano, para el lector
+que llega por primera vez y no puede leer un archivo cronológico de dos volcados de fechas.
+
+S5. El lector que termina un artículo encuentra la puerta de regreso: RSS y GitHub al final del
+artículo, y el RSS vuelve al navbar. Sin popups, sin newsletter, sin contador de suscriptores.
+
+S6. Micro-interacciones mínimas y funcionales, exactamente las siete aprobadas: subrayado del enlace
+que se dibuja al hover, fila del índice que muestra destino al hover, hairlines de anterior/siguiente
+que se estiran hacia el destino, botón de copiar con confirmación en el propio botón, marca del filtro
+activo que se desliza, lámina con fade de 200 ms al cargar y toggle de tema. Reglas: CSS puro para las
+que no necesitan estado, ≤150 ms (200 ms la lámina), solo `transform` y `opacity`, sin dependencias
+nuevas, sin layout shift. `prefers-reduced-motion` se respeta de forma **global**, no por componente.
+
+S7. Una pieza con carácter, elegida por la autora: la lámina del artículo se revela como una página
+impresa al entrar. Debe respetar `prefers-reduced-motion` (sin movimiento, solo el estado final) y no
+puede retrasar la lectura del texto.
+
+S8. Higiene: el `date` sin comillas de `content/posts/safe-image-annotated-code.md` se comilla (es el
+caso que `AGENTS.md` documenta como inválido). No se reescribe ningún otro contenido ni ningún slug.
+Toda la copia visible del sitio queda en español.
+
+## Tasks
+
+| ID | Specs | Ruta | Commit |
+| --- | --- | --- | --- |
+| T1 | S1 | inline | `6eb5199` |
+| T2 | S2 | inline | `9c0000c` |
+| T3 | S3 | inline | `d9e38cb` |
+| T4 | S4 | inline | `a7150b3` |
+| T5 | S5 S6 S7 | inline | `3280b39` |
+| T6 | S8 | no aplica (ver L6) | — |
+| T7 | verificación | inline | ver L7 |
+
+## Log
+
+L1. Pedido de la autora, verbatim: «por que ocurrio esto el buscador web devolvió 403 , vamos a seguir tu plan para que sepas mas sobre mi 'C:\Users\claudia.alfonso\Downloads\Lo_que_se_de_Claudia.md' que opinas de agregar micro iteracciones con animaciones , o agregar animaciones»
+
+L2. Decisiones de la autora, verbatim: «GitHub + RSS solamente»; «Solo lo profesional, sin nombrar empresa»; «Mínima + una pieza con carácter».
+
+L3. Diagnóstico del 403, con evidencia: `C:\Users\claudia.alfonso\.gentle-shell\agent\web-search.json` no existe y `EXA_API_KEY`, `GEMINI_API_KEY`, `BRAVE_API_KEY`, `PERPLEXITY_API_KEY`, `TINYFISH_API_KEY` están ausentes del entorno. El proveedor `auto` usó Exa sin credencial, que responde con un desafío de Cloudflare (el HTML del error). `fetch_content` funciona sin clave y fue la vía usada. Arreglo ofrecido, pendiente de autorización porque escribe fuera del proyecto: crear el config con el fallback de Jina Reader habilitado.
+
+L4. Base del análisis de blogs de referencia: homepages leídas de joshwcomeau.com, overreacted.io, jvns.ca, leerob.com y maggieappleton.com; simonwillison.net abortó por timeout. Patrón observado: chrome mínimo, agrupación con sentido, puerta de regreso, identidad de autora, entrada curada. Ninguno de los cinco usa tags-como-funcionalidad.
+
+L5. Deuda detectada en el contenido y diferida hasta que la autora decida: 30 tags sin rutas y con idiomas mezclados (`imagenes`/`image`, `guia`/`explanation`); cuatro títulos que son notas privadas; "Búsquedas seguras en Next.js:Control" sin espacio tras los dos puntos; el post meta sobre Markdown del blog ocupa lugar en el índice público.
+
+L6. Corrección de un diagnóstico propio: S8 daba por hecho un `date` sin comillas en `safe-image-annotated-code.md`. No existe. La lista con que armé ese diagnóstico salió de un `paste - -` que desalineó columnas y atribuyó al frontmatter una línea que está dentro de un bloque de código. Verificado con `awk` sobre las 12 primeras líneas de cada post: las 14 fechas están comilladas. La única línea `date: 2026-01-08` sin comillas vive en `content/posts/por-que-las-fechas-rompen-la-hidratacion.md:31`, dentro de un fence ```markdown que ilustra exactamente el bug: no se toca. S8 queda como no aplicable y `content/posts/` no se reescribió.
+
+L7. Verificación de P0: 163 tests en 16 archivos, `tsc --noEmit` y `eslint` limpios, `next build` con los 14 posts prerenderizados. Tests nuevos: `components/footer.test.tsx`, `app/sobre-mi/page.test.tsx`, `lib/series.test.ts`, `lib/start-here.test.ts`, más dos casos de serie en `components/post-index.test.tsx`.
+
+L8. La rama sale de `feat/rediseno-papel-y-tinta`, no de `dev`: el PR #16 todavía no está mergeado y estas superficies usan sus tokens y su navbar. Cuando #16 entre, el PR de esta rama se re-apunta a `dev`.
