@@ -167,7 +167,6 @@
 .prose > h4,
 .prose > h5,
 .prose > h6,
-.prose > figure,
 .prose > dl {
   max-width: 66ch;
 }
