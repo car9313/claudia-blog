@@ -37,13 +37,19 @@ S14. Restricciones del repo que aplican: `pnpm` como gestor, tests en Vitest jun
 
 | ID | Specs | Ruta | Commit |
 | --- | --- | --- | --- |
-| T1 | S7 S8 S10 S11 S12 S13 | inline | `feat(theme): adopt paper-and-ink tokens and readable prose measure` |
-| T2 | S6 | inline | `fix(markdown): render one h1 per article by demoting the body title` |
-| T3 | S1 S9 | inline | `feat(layout): replace navbar and footer with masthead and colophon` |
-| T4 | S1 | inline | `feat(home): rebuild hero and section headings for the editorial direction` |
-| T5 | S1 S9 S10 | inline | `feat(posts): turn the post grid into a numbered editorial index` |
-| T6 | S1 S9 S10 | inline | `feat(article): restyle the reading page and its adjacent navigation` |
-| T7 | S2 S4 | inline | verificación completa: `pnpm test`, `pnpm lint`, `pnpm typecheck`, `pnpm build` |
+| T1 | S7 S8 S10 S11 S12 S13 | inline | `2273d5b` |
+| T2 | S6 | inline | `80dd77a` |
+| T3 | S1 S9 | inline | `f614be1` |
+| T4 | S1 | inline | `d5561ee` |
+| T5 | S1 S9 S10 | inline | `083ee54` |
+| T6 | S1 S9 S10 | delegado | `b4b5eda` |
+| T7 | S2 S4 | inline | verificación sin commit |
+| T8 | S1 S10 | delegado | `a5cd2e4` |
+| T9 | S6 | inline | `c5b8d5e` + `7689a9d` |
+
+Artefactos de diseño: `6e5c322` (una sola commit de documentación, no de código).
+
+Corte de slice declarado: hasta `6e5c322` el cambio de código es de 360 líneas sobre 7 archivos, dentro del slice revisable de ~400. Las 3.600 líneas restantes del diff son los tres artboards de `design/`, que son documentación visual y no se revisan como código.
 
 ## Log
 
@@ -64,3 +70,15 @@ L7. Alcance aprobado: `Implementar 01 + arreglos P0`. Imágenes y P1/P2 quedan f
 L8. Artefactos de diseño creados antes de esta feature: `design/system.md`, `design/system.html`, `design/rediseno-sitio/{01-papel-y-tinta,02-consola,03-bloque-de-color}.html`, `design/rediseno-sitio/design.json`. Los artboards son alternativas; el elegido es el 01. Sin `feature` en el manifiesto porque la feature se abrió después.
 
 L9. Riesgo declarado al abrir la feature: tocar `app/globals.css` y el pipeline de Markdown altera comportamiento compartido que el pedido no nombra (categorías, búsqueda, relacionados). Requiere verificación diferencial y un verificador independiente antes de cerrar.
+
+L10. T5: el test `components/post-index.test.tsx` que escribí tenía dos asserts contradictorios (`not.toContain("01")` contra la fecha del fixture, que empieza con "01"). El escritor lo detectó en vez de debilitar la fila. El padre corrigió el test para que mire solo la celda del número (`>07<`, `>09<`, `not >01<`), que es más estricto que el substring global.
+
+L11. T6 se limita a la página de artículo y los posts relacionados. Las superficies restantes con colores fuera de token (`search-dialog.tsx`, `ui/dialog.tsx`, `blog-image-client.tsx`) se abren como T8 con superficies disjuntas, para que dos escritores puedan correr en paralelo.
+
+L12. `components/post-card.tsx` quedó sin consumidores tras T5: `search-dialog` y `related-posts` arman su propio markup. Se conserva por ahora porque `lib/covers.ts` + `category-cover.tsx` son una capacidad documentada en AGENTS.md y S5 difirió las imágenes; si no se re-cablea, hay que borrar los tres junto con esa línea del AGENTS.md.
+
+L13. Verificador independiente (`gentle-ai-verify`, Risk item 3): veredicto FAIL con un hallazgo real. El post `content/posts/busquedas-seguras-nextjs.md` tiene 8 `# ` más adentro del cuerpo, así que el artículo renderizaba 8 `h1`. S6 pedía uno. Abordado como T9: el pipeline ahora descarta el `h1` inicial y baja a `h2` cualquier `h1` posterior, con un test de corpus que renderiza los 14 posts reales. No se reescribió ningún archivo de `content/posts/`.
+
+L14. El mismo verificador no pudo re-ejecutar `pnpm test/typecheck/lint/build`: copiar `node_modules` de pnpm a un directorio temporal en Windows materializa las junctions y rompe la resolución interna (`std-env`, `debug`, `@types/*`). Los cuatro comandos se corrieron en el workspace y son la evidencia efectiva: 136 tests en 12 archivos, typecheck y lint limpios, `next build` con los 14 posts prerenderizados.
+
+L15. Hallazgos no bloqueantes del verificador, dejados como decisión del autor: `components/post-card.tsx`, `components/category-cover.tsx` y `lib/covers.ts` sin importadores; `components/ui/button.tsx` conserva `text-white` y `components/ui/card.tsx` un `shadow-sm`; `app/blog/[slug]/opengraph-image.tsx` sigue con violeta `#7c3aed`; `app/error.tsx`, `app/global-error.tsx` y `app/not-found.tsx` quedaron fuera del alcance S2.
