@@ -23,13 +23,21 @@ describe("processMarkdownToReact", () => {
     expect(html).toContain("Texto del cuerpo.");
   });
 
-  it("keeps an h1 that is not the first block of the document", async () => {
+  it("demotes an h1 that appears later in the body to h2", async () => {
     const html = await render(
       ["Párrafo inicial.", "", "# Un título posterior"].join("\n"),
     );
 
-    expect(html).toContain("<h1");
+    expect(html).not.toContain("<h1");
+    expect(html).toContain("<h2");
     expect(html).toContain("Un título posterior");
+  });
+
+  it("leaves deeper headings untouched", async () => {
+    const html = await render(["## Dos", "", "### Tres"].join("\n"));
+
+    expect(html).toContain("<h2");
+    expect(html).toContain("<h3");
   });
 
   it("keeps a leading h2", async () => {
