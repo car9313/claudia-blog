@@ -1,16 +1,17 @@
 import Link from "next/link"
-import { Github, Twitter, Linkedin } from "lucide-react"
+import { Github, Rss } from "lucide-react"
 
 const sectionLinks = [
   { href: "/", label: "Inicio" },
   { href: "/categorias", label: "Categorías" },
-  { href: "/rss.xml", label: "RSS" },
+  { href: "/sobre-mi", label: "Sobre mí" },
 ]
 
-const socialLinks = [
-  { href: "https://github.com", label: "GitHub", Icon: Github },
-  { href: "https://twitter.com", label: "Twitter", Icon: Twitter },
-  { href: "https://linkedin.com", label: "LinkedIn", Icon: Linkedin },
+// Solo se publican perfiles reales: un enlace a la home de una plataforma
+// manda al lector fuera del blog sin darle nada.
+const followLinks = [
+  { href: "https://github.com/car9313", label: "GitHub", Icon: Github, external: true },
+  { href: "/rss.xml", label: "RSS", Icon: Rss, external: false },
 ]
 
 export function Footer() {
@@ -52,15 +53,14 @@ export function Footer() {
 
           <div className="md:px-8">
             <h2 className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
-              Contacto
+              Seguir
             </h2>
-            <nav aria-label="Contacto" className="mt-3 flex flex-col items-start gap-2">
-              {socialLinks.map(({ href, label, Icon }) => (
+            <nav aria-label="Seguir" className="mt-3 flex flex-col items-start gap-2">
+              {followLinks.map(({ href, label, Icon, external }) => (
                 <a
                   key={href}
                   href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
                   aria-label={label}
                   className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-primary"
                 >
