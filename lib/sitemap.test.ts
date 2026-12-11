@@ -17,7 +17,7 @@ describe("sitemap", () => {
     const entries = await sitemap();
 
     expect(posts.length).toBeGreaterThan(0);
-    expect(entries).toHaveLength(posts.length + 2);
+    expect(entries).toHaveLength(posts.length + 3);
     expect(new Set(posts.map((p) => p.slug)).size).toBe(posts.length);
   });
 

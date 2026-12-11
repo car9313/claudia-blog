@@ -7,6 +7,7 @@ import { absoluteUrl } from "@/lib/site";
 const STATIC_ROUTES = [
   { path: "/", changeFrequency: "weekly" as const, priority: 1 },
   { path: "/categorias", changeFrequency: "weekly" as const, priority: 0.7 },
+  { path: "/sobre-mi", changeFrequency: "monthly" as const, priority: 0.6 },
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

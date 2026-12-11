@@ -13,6 +13,7 @@ const SearchDialog = dynamic(() => import('./search-dialog').then(mod => ({ defa
 const navLinks = [
     { href: '/', label: 'Inicio' },
     { href: '/categorias', label: 'Categorías' },
+    { href: '/sobre-mi', label: 'Sobre mí' },
 ]
 
 export default function Navbar() {
@@ -57,6 +58,14 @@ export default function Navbar() {
                                 </Link>
                             )
                         })}
+
+                        <a
+                            href="/rss.xml"
+                            aria-label="RSS"
+                            className="hidden border-b-2 border-transparent pb-1 text-[13px] uppercase tracking-[0.08em] text-muted-foreground transition-colors hover:border-primary hover:text-primary sm:inline"
+                        >
+                            RSS
+                        </a>
 
                         <SearchDialog />
                         <ThemeToggle />
