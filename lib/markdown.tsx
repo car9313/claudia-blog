@@ -163,6 +163,40 @@ function toClassNameList(value: unknown): string[] {
   return [];
 }
 
+/* --- Plugin: el título del cuerpo no repite el de la página --- */
+
+/**
+ * La página del artículo ya renderiza el título desde el frontmatter, así que un
+ * `# Título` al principio del cuerpo dejaría dos `h1` y el título dos veces en
+ * pantalla. Se descarta el primer encabezado de nivel 1 solo cuando es el primer
+ * bloque con contenido: un `h1` más abajo sigue siendo contenido del autor.
+ */
+export function stripLeadingTitle() {
+  return (tree: Node) => {
+    if (!("children" in tree)) return;
+
+    const children = (tree as Parent).children;
+    let index = 0;
+
+    // Los saltos de línea sueltos antes del título no cuentan como bloque.
+    while (index < children.length) {
+      const node = children[index];
+      const value = "value" in node ? String(node.value ?? "") : "";
+      if (node.type === "text" && value.trim() === "") {
+        index += 1;
+        continue;
+      }
+      break;
+    }
+
+    const first = children[index];
+    if (!first || first.type !== "heading") return;
+    if (!("depth" in first) || first.depth !== 1) return;
+
+    children.splice(index, 1);
+  };
+}
+
 /* --- Tipos para rehype-react components --- */
 type RehypeImgProps = React.ImgHTMLAttributes<HTMLImageElement> & {
   "data-inline"?: boolean | "true" | "false";
@@ -236,6 +270,7 @@ async function renderContent(
     const highlighted = await unified()
       .use(remarkParse)
       .use(remarkGfm)
+      .use(stripLeadingTitle)
       .use(remarkRehype, { allowDangerousHtml: true })
       .use(rehypeSanitize)
       .use(normalizeCodeLanguages)
@@ -250,6 +285,7 @@ async function renderContent(
   const plain = await unified()
     .use(remarkParse)
     .use(remarkGfm)
+    .use(stripLeadingTitle)
     .use(remarkRehype, { allowDangerousHtml: true })
     .use(rehypeSanitize)
     .use(normalizeCodeLanguages)

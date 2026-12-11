@@ -13,9 +13,35 @@ async function render(markdown: string): Promise<string> {
 }
 
 describe("processMarkdownToReact", () => {
+  it("drops the leading h1 so the article renders a single heading level 1", async () => {
+    const html = await render(
+      ["# Búsquedas seguras en Next.js", "", "Texto del cuerpo."].join("\n"),
+    );
+
+    expect(html).not.toContain("Búsquedas seguras en Next.js");
+    expect(html).not.toContain("<h1");
+    expect(html).toContain("Texto del cuerpo.");
+  });
+
+  it("keeps an h1 that is not the first block of the document", async () => {
+    const html = await render(
+      ["Párrafo inicial.", "", "# Un título posterior"].join("\n"),
+    );
+
+    expect(html).toContain("<h1");
+    expect(html).toContain("Un título posterior");
+  });
+
+  it("keeps a leading h2", async () => {
+    const html = await render(["## Una sección", "", "Texto."].join("\n"));
+
+    expect(html).toContain("<h2");
+    expect(html).toContain("Una sección");
+  });
+
   it("still renders the rest of the post when a code block cannot be highlighted", async () => {
     const markdown = [
-      "# Un título",
+      "## Un título",
       "",
       "Texto antes del bloque.",
       "",
