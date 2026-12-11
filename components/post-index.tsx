@@ -13,13 +13,14 @@ interface PostIndexRowProps {
  * Una fila del índice: número, título, categoría y fecha.
  *
  * Sin imagen, sin insignia, sin sombra: la separación la hacen el filete de 1px
- * del `<li>` y la tipografía. En mobile las celdas se apilan; desde `md` forman
- * una grilla con las columnas de la lámina.
+ * del `<li>` y la tipografía. En mobile el número queda al costado del título y
+ * categoría, fecha y tiempo de lectura bajan a la segunda columna; desde `md`
+ * forman una grilla con las columnas de la lámina.
  */
 export const PostIndexRow = ({ post, number }: PostIndexRowProps) => (
     <Link
         href={`/blog/${post.slug}`}
-        className="index-row group grid grid-cols-1 gap-x-6 gap-y-1 py-5 md:grid-cols-[3rem_1fr_9rem_7rem] md:items-baseline"
+        className="index-row group grid grid-cols-[2.5rem_1fr] gap-x-6 gap-y-1 py-5 md:grid-cols-[3rem_1fr_9rem_7rem] md:items-baseline"
     >
         <span
             aria-hidden="true"
@@ -37,10 +38,10 @@ export const PostIndexRow = ({ post, number }: PostIndexRowProps) => (
                 </span>
             )}
         </span>
-        <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground md:text-right">
+        <span className="col-start-2 font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground md:col-start-auto md:text-right">
             {post.category}
         </span>
-        <span className="font-mono text-[11px] text-muted-foreground md:text-right">
+        <span className="col-start-2 font-mono text-[11px] text-muted-foreground md:col-start-auto md:text-right">
             <time dateTime={post.dateRaw ?? post.date}>{post.date}</time>
             <span aria-hidden="true"> · </span>
             {post.readTime}

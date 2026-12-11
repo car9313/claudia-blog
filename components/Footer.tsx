@@ -20,7 +20,9 @@ export function Footer() {
 
   return (
     <footer className="mt-20 border-t-2 border-foreground bg-background">
-      <div className="mx-auto w-full max-w-5xl px-6 py-10">
+      {/* Debajo de `md` la última línea queda por encima de la barra inferior:
+          el `pb` reserva su alto (h-14) más el gesto de inicio de iOS. */}
+      <div className="mx-auto w-full max-w-5xl px-6 pt-10 pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-10">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-[1.3fr_1fr_1fr] md:gap-0 md:divide-x md:divide-border">
           <div className="md:pr-8">
             <Link
