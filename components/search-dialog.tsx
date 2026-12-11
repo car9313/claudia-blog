@@ -1,10 +1,9 @@
 'use client'
 
 import { useState, useRef, useCallback, startTransition, useEffect } from 'react'
-import { Search, X, Loader2, ArrowRight } from 'lucide-react'
+import { Search, X, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import type { Post } from '@/lib/posts.types'
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card'
+import type { PostSummary } from '@/lib/posts.types'
 import Link from 'next/link'
 import { useDebounce } from '@/hooks/use-debounce'
 import { searchPostsServer } from '@/lib/actions/searchPosts'
@@ -14,7 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 export function SearchDialog() {
     const [open, setOpen] = useState(false)
     const [query, setQuery] = useState('')
-    const [results, setResults] = useState<Post[]>([])
+    const [results, setResults] = useState<PostSummary[]>([])
     const [isLoading, setIsLoading] = useState(false)
     const [hasSearched, setHasSearched] = useState(false)
     const debouncedQuery = useDebounce(query, 500)
@@ -101,9 +100,11 @@ export function SearchDialog() {
                 </DialogHeader>
 
                 <div className="relative">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                    <label htmlFor="post-search-input" className="sr-only">Buscar posts</label>
                     <Input
-                        placeholder="Search for posts..."
+                        id="post-search-input"
+                        placeholder="Buscar posts..."
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                         className="pl-10 pr-10"
@@ -116,7 +117,8 @@ export function SearchDialog() {
                             className="absolute right-1 top-1/2 transform -translate-y-1/2 h-8 w-8"
                             onClick={() => setQuery('')}
                         >
-                            <X className="h-4 w-4" />
+                            <X className="h-4 w-4" aria-hidden="true" />
+                            <span className="sr-only">Borrar búsqueda</span>
                         </Button>
                     )}
                 </div>
@@ -125,45 +127,51 @@ export function SearchDialog() {
                     {isLoading && (
                         <div className="flex items-center justify-center py-8">
                             <Loader2 className="h-6 w-6 animate-spin text-primary" />
-                            <span className="ml-2 text-muted-foreground">Searching...</span>
+                            <span className="ml-2 text-muted-foreground">Buscando...</span>
                         </div>
                     )}
 
                     {!isLoading && hasSearched && results.length === 0 && (
                         <div className="text-center py-8">
                             <Search className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                            <p className="text-muted-foreground">No se encontraron pots para &quot;{query}&quot;</p>
-                            <p className="text-sm text-muted-foreground mt-2">Intente buscar una palabra diferente</p>
+                            <p className="text-muted-foreground">No se encontraron posts para &quot;{query}&quot;</p>
+                            <p className="text-sm text-muted-foreground mt-2">Probá con otra palabra</p>
                         </div>
                     )}
 
                     {!isLoading && !hasSearched && (
                         <div className="text-center py-8">
                             <Search className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                            <p className="text-muted-foreground">Start typing to search for posts</p>
+                            <p className="text-muted-foreground">Empezá a escribir para buscar posts</p>
                         </div>
                     )}
 
                     {results.length > 0 && (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <ul className="border-t border-border">
                             {results.map((post) => (
-                                <Link key={post.slug} href={`/blog/${post.slug}`}
-                                    onClick={() => setOpen(false)}
-                                    className="group">
-                                    <Card className="h-full transition-all hover:shadow-lg hover:border-primary/50">
-                                        <CardHeader>
-                                            <CardTitle className="text-lg group-hover:text-primary transition-colors flex items-start justify-between gap-2">
-                                                <span className="text-balance">{post.title}</span>
-                                                <ArrowRight className="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1" />
-                                            </CardTitle>
-                                        </CardHeader>
-                                        <CardContent>
-                                            <p className="text-sm text-muted-foreground line-clamp-2 text-pretty">{post.excerpt}</p>
-                                        </CardContent>
-                                    </Card>
-                                </Link>
+                                <li key={post.slug} className="border-b border-border">
+                                    <Link
+                                        href={`/blog/${post.slug}`}
+                                        onClick={() => setOpen(false)}
+                                        className="group block py-4"
+                                    >
+                                        <span className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                                            <span className="font-serif text-lg text-foreground group-hover:text-primary group-hover:underline group-hover:underline-offset-4 group-focus-visible:text-primary group-focus-visible:underline group-focus-visible:underline-offset-4">
+                                                {post.title}
+                                            </span>
+                                            <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+                                                {post.category}
+                                                <span aria-hidden="true"> · </span>
+                                                <time dateTime={post.dateRaw ?? post.date}>{post.date}</time>
+                                            </span>
+                                        </span>
+                                        <span className="mt-1 block text-sm text-muted-foreground line-clamp-2 text-pretty">
+                                            {post.excerpt}
+                                        </span>
+                                    </Link>
+                                </li>
                             ))}
-                        </div>
+                        </ul>
                     )}
                 </div>
             </DialogContent>

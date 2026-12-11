@@ -1,8 +1,11 @@
 import { memo } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { ArrowRight, Calendar } from 'lucide-react'
 import { Badge } from './ui/badge'
 import { Post } from '@/lib/posts.types'
+import { hasRealCover } from '@/lib/site'
+import { CategoryCover } from './category-cover'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card'
 
 
@@ -10,26 +13,34 @@ interface PostCardProps {
     post: Post
 }
 
+const CARD_IMAGE_SIZES = '(max-width: 640px) calc(100vw - 2rem), (max-width: 1024px) 50vw, 384px'
+
 const PostCardComponent = ({ post }: PostCardProps) => {
     return (
         <Link href={`/blog/${post.slug}`} className="group block h-full">
-            <Card className="h-full transition-all duration-300 hover:shadow-2xl
-       hover:shadow-primary/10 hover:-translate-y-2 hover:border-primary/50 overflow-hidden bg-linear-to-br from-card via-card to-muted/20">
-                {post.image && (
-                    <div className="overflow-hidden">
-                        <img
-                            src={post.image || "/placeholder.svg"}
+            <Card className="h-full overflow-hidden shadow-none transition-colors hover:border-primary/60">
+                <div className="overflow-hidden">
+                    {hasRealCover(post) ? (
+                        <Image
+                            src={post.image}
                             alt={post.title}
-                            className="w-full h-52 object-cover transition-transform duration-500 group-hover:scale-110"
+                            width={800}
+                            height={400}
+                            sizes={CARD_IMAGE_SIZES}
+                            className="h-52 w-full object-cover"
                         />
-                    </div>
-                )}
+                    ) : (
+                        <CategoryCover category={post.category} />
+                    )}
+                </div>
                 <CardHeader className="p-3">
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <Calendar className="h-4 w-4 text-accent" />
+                        <Calendar className="h-4 w-4" />
                         <time dateTime={post.dateRaw ?? post.date}>{post.date}</time>
+                        <span aria-hidden="true">·</span>
+                        <span>{post.readTime} de lectura</span>
                     </div>
-                    <CardTitle className="group-hover:text-primary transition-colors text-balance leading-tight line-clamp-2">
+                    <CardTitle className="font-serif group-hover:text-primary transition-colors text-balance leading-tight line-clamp-2">
                         {post.title}
                     </CardTitle>
                     <CardDescription className="text-pretty line-clamp-3">{post.excerpt}</CardDescription>
@@ -45,9 +56,9 @@ const PostCardComponent = ({ post }: PostCardProps) => {
                             </Badge>
                         ))}
                     </div>
-                    <div className="flex items-center gap-2 text-sm text-primary font-medium group-hover:gap-3 transition-all">
+                    <div className="flex items-center gap-2 text-sm text-primary font-medium">
                         <span>Leer más</span>
-                        <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                        <ArrowRight className="h-4 w-4" />
                     </div>
                 </CardContent>
             </Card>

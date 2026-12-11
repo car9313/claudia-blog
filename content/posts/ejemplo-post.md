@@ -4,7 +4,7 @@ date: "2024-01-15"
 excerpt: "Descubre cómo los React Server Components están revolucionando el desarrollo web moderno con mejor rendimiento y experiencia de usuario."
 category: "React"
 tags: ["react", "nextjs", "server-components"]
-author: "Tu Nombre"
+author: "Claudia"
 image: "https://images.unsplash.com/photo-1633356122544-f134324a6cee?ixlib=rb-1.2.1&auto=format&fit=crop&w=1350&q=80"
 ---
 

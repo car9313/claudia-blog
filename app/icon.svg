@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="DevBlog">
+  <style>
+    .surface { fill: #101014; }
+    .mark { stroke: #f4f4f5; }
+    @media (prefers-color-scheme: dark) {
+      .surface { fill: #f4f4f5; }
+      .mark { stroke: #101014; }
+    }
+  </style>
+  <rect class="surface" width="32" height="32" rx="7" />
+  <g class="mark" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12.5 11 7.5 16l5 5" />
+    <path d="M19.5 11l5 5-5 5" />
+    <path d="M18 9.5 14 22.5" />
+  </g>
+</svg>

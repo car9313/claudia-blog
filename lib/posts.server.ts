@@ -2,77 +2,137 @@
 import fs from "fs/promises";
 import path from "path";
 import matter from "gray-matter";
-import type { Post } from "./posts.types";
+import type { Post, PostSummary } from "./posts.types";
 import { categories } from "@/data/categories";
-import { unstable_cache } from "next/cache";
+import { revalidateTag, unstable_cache } from "next/cache";
+import { parseFrontmatter, PostValidationError } from "./frontmatter";
 
 const postsDirectory = path.join(process.cwd(), "content", "posts");
+const publicDirectory = path.join(process.cwd(), "public");
 
 /**
  * Lectura de un post desde el FS
  */
 async function parsePostFromFile(fileName: string): Promise<Post> {
-  const slug = fileName.replace(/\.md$/, "");
   const fullPath = path.join(postsDirectory, fileName);
   const fileContents = await fs.readFile(fullPath, "utf8");
-  const { data, content } = matter(fileContents);
+  const post = parsePostFile(fileName, fileContents);
 
-  const dateIso = data.date
-    ? new Date(data.date).toISOString().split("T")[0]
-    : new Date().toISOString().split("T")[0];
-  const [y, m, d] = dateIso.split("-");
+  await assertCoverExists(fileName, post.image);
+
+  return post;
+}
+
+/**
+ * Un `image:` local tiene que existir en `public/`. Sin esto, un typo en el
+ * frontmatter deja una tarjeta rota en producción sin que nadie se entere.
+ * Las URLs externas y el placeholder se saltan la comprobación.
+ */
+export async function assertCoverExists(
+  fileName: string,
+  image: string | undefined,
+  publicDir: string = publicDirectory,
+): Promise<void> {
+  if (!image || /^https?:\/\//i.test(image) || image.startsWith("/placeholder")) {
+    return;
+  }
+
+  const relativePath = image.replace(/^\//, "").split("?")[0];
+
+  try {
+    await fs.access(path.join(publicDir, relativePath));
+  } catch {
+    throw new PostValidationError(fileName, [
+      `image points to a file that does not exist in public/: ${image}`,
+    ]);
+  }
+}
+
+/**
+ * Parseo puro: nombre de archivo + contenido crudo -> Post.
+ * Exportado para poder testearlo sin tocar el filesystem.
+ */
+const WORDS_PER_MINUTE = 200;
+
+/**
+ * Estimación de lectura a partir del cuerpo. Se usa cuando el frontmatter no
+ * declara `readTime`, para no mostrar un "5 min" fijo que no dice nada.
+ */
+export function computeReadTime(content: string): string {
+  const words = content.trim().split(/\s+/).filter(Boolean).length;
+  const minutes = Math.max(1, Math.round(words / WORDS_PER_MINUTE));
+
+  return `${minutes} min`;
+}
+
+export function parsePostFile(fileName: string, fileContents: string): Post {
+  const slug = fileName.replace(/\.md$/, "");
+  const { data, content } = matter(fileContents);
+  const frontmatter = parseFrontmatter(fileName, data);
+
+  const [y, m, d] = frontmatter.date.split("-");
   const formatted = `${d}/${m}/${y}`;
 
   return {
     id: slug,
     slug,
-    title: data.title || "Sin título",
-    excerpt: data.excerpt || "",
+    title: frontmatter.title,
+    excerpt: frontmatter.excerpt,
     content: content || "",
-    category: data.category || "General",
-    author: data.author || "Anónimo",
-    tags: data.tags || [],
-    readTime: data.readTime || "5 min",
+    category: frontmatter.category,
+    author: frontmatter.author,
+    tags: frontmatter.tags,
+    readTime: frontmatter.readTime ?? computeReadTime(content),
     date: formatted,
-    dateRaw: dateIso,
-    published: data.published !== false,
-    image: data.image,
+    dateRaw: frontmatter.date,
+    published: frontmatter.published !== false,
+    image: frontmatter.image,
+    series: frontmatter.series,
+    seriesOrder: frontmatter.seriesOrder,
   };
 }
 
 /**
- * Leer todos los posts desde FS
+ * Leer todos los posts desde FS.
+ * Un post inválido falla el build en vez de desaparecer silenciosamente.
  */
 async function readAllPostsFromFS(): Promise<Post[]> {
-  await fs.mkdir(postsDirectory, { recursive: true }).catch(() => {});
-  const filenames = await fs.readdir(postsDirectory).catch(() => []);
-  const posts: Post[] = [];
+  const filenames = await fs.readdir(postsDirectory);
+  const markdownFiles = filenames.filter((f) => f.endsWith(".md"));
 
-  for (const fileName of filenames.filter((f) => f.endsWith(".md"))) {
-    try {
-      const post = await parsePostFromFile(fileName);
-      posts.push(post);
-    } catch (err) {
-      console.error(`Error loading post ${fileName}:`, err);
-    }
-  }
-
-  return posts;
+  return Promise.all(markdownFiles.map((fileName) => parsePostFromFile(fileName)));
 }
 
 /**
- * Fuente de verdad cacheada (Next cache)
+ * Orden por fecha descendente (más reciente primero)
+ */export function sortByDateDesc(posts: Post[]): Post[] {
+  return [...posts].sort(
+    (a, b) => new Date(b.dateRaw).getTime() - new Date(a.dateRaw).getTime(),
+  );
+}
+
+/**
+ * Fuente de verdad cacheada (Next cache).
+ * Con tags + revalidate la entrada se puede invalidar sin esperar un deploy.
  */
-export const getAllPostsCached = unstable_cache(async (): Promise<Post[]> => {
-  const posts = (await readAllPostsFromFS())
-    .filter((p) => p.published)
-    .sort(
-      (a, b) =>
-        new Date(b.dateRaw as string).getTime() -
-        new Date(a.dateRaw as string).getTime(),
-    );
-  return posts;
-}, ["all-posts"]);
+export const POSTS_CACHE_TAG = "posts";
+
+export const getAllPostsCached = unstable_cache(
+  async (): Promise<Post[]> => {
+    const posts = (await readAllPostsFromFS()).filter((p) => p.published);
+    return sortByDateDesc(posts);
+  },
+  ["all-posts"],
+  { tags: [POSTS_CACHE_TAG], revalidate: 60 },
+);
+
+/**
+ * Invalida la lista de posts. Llamar después de tocar content/posts/
+ * (script de dev, CMS o un futuro endpoint de publicación).
+ */
+export function revalidatePosts(): void {
+  revalidateTag(POSTS_CACHE_TAG, "max");
+}
 
 /**
  * Helpers puros sobre array de posts ya cargado
@@ -137,21 +197,102 @@ export function getAllCategories(): string[] {
 }
 
 /**
+ * Proyección sin `content`: lo que sale del servidor nunca lleva el cuerpo
+ * completo de un post.
+ */
+function toSummary(post: Post): PostSummary {
+  return {
+    id: post.id,
+    slug: post.slug,
+    title: post.title,
+    excerpt: post.excerpt,
+    category: post.category,
+    author: post.author,
+    tags: post.tags,
+    readTime: post.readTime,
+    date: post.date,
+    dateRaw: post.dateRaw,
+    image: post.image,
+    series: post.series,
+    seriesOrder: post.seriesOrder,
+  };
+}
+
+/**
+ * Serie a la que pertenece un post y cómo navegar dentro de ella.
+ */
+export interface SeriesInfo {
+  name: string;
+  /** Posición del post actual, desde 1. */
+  position: number;
+  total: number;
+  prev: PostSummary | null;
+  next: PostSummary | null;
+}
+
+/**
+ * Partes de una serie, en orden de lectura (`seriesOrder`), no por fecha: el
+ * orden en que se escribieron no siempre es el orden en que se leen.
+ */
+export function getSeriesPostsFromAll(allPosts: Post[], series: string): Post[] {
+  return allPosts
+    .filter((post) => post.series === series)
+    .sort(
+      (a, b) =>
+        (a.seriesOrder ?? 0) - (b.seriesOrder ?? 0) ||
+        new Date(a.dateRaw).getTime() - new Date(b.dateRaw).getTime(),
+    );
+}
+
+/**
+ * `null` cuando el post no declara serie: en ese caso el artículo usa la
+ * navegación global de anterior/siguiente, como siempre.
+ */
+export function getSeriesInfoFromAll(
+  allPosts: Post[],
+  slug: string,
+): SeriesInfo | null {
+  const current = findPostInAll(allPosts, slug);
+  if (!current?.series) return null;
+
+  const parts = getSeriesPostsFromAll(allPosts, current.series);
+  const index = parts.findIndex((post) => post.slug === slug);
+  if (index < 0) return null;
+
+  return {
+    name: current.series,
+    position: index + 1,
+    total: parts.length,
+    prev: index > 0 ? toSummary(parts[index - 1]) : null,
+    next: index < parts.length - 1 ? toSummary(parts[index + 1]) : null,
+  };
+}
+
+export async function getSeriesInfo(slug: string): Promise<SeriesInfo | null> {
+  return getSeriesInfoFromAll(await getAllPostsCached(), slug);
+}
+
+/**
  * Búsqueda sobre posts ya cargados
  */
-export function searchPostsFromAll(allPosts: Post[], search: string): Post[] {
+export function searchPostsFromAll(
+  allPosts: Post[],
+  search: string,
+): PostSummary[] {
   const q = (search ?? "").toString().trim();
   if (!q) return [];
   const lower = q.toLowerCase();
-  return allPosts.filter(
-    (p) =>
-      p.title.toLowerCase().includes(lower) ||
-      p.excerpt.toLowerCase().includes(lower) ||
-      p.tags.some((tag) => tag.toLowerCase().includes(lower)),
-  );
+  return allPosts
+    .filter(
+      (p) =>
+        p.title.toLowerCase().includes(lower) ||
+        p.excerpt.toLowerCase().includes(lower) ||
+        p.tags.some((tag) => tag.toLowerCase().includes(lower)),
+    )
+    .map(toSummary);
 }
 
-export async function searchPosts(search: string): Promise<Post[]> {
+export async function searchPosts(search: string): Promise<PostSummary[]> {
   const all = await getAllPostsCached();
   return searchPostsFromAll(all, search);
 }

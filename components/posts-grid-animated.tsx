@@ -1,8 +1,10 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { motion, AnimatePresence } from "framer-motion"
+import { motion, useReducedMotion } from "framer-motion"
 import { Post } from "../lib/posts.types"
-import { PostCard } from './post-card'
+import { PostIndexRow } from './post-index'
+import { Button } from './ui/button'
+import { hasMorePosts, initialVisibleCount, nextVisibleCount, visiblePosts } from './posts-grid'
 
 
 interface PostsGridAnimatedProps {
@@ -10,97 +12,102 @@ interface PostsGridAnimatedProps {
     enableInfiniteScroll?: boolean
 }
 
-const POSTS_PER_PAGE = 6
-
 export function PostsGridAnimated({ posts, enableInfiniteScroll = false }: PostsGridAnimatedProps) {
-    const [displayedPosts, setDisplayedPosts] = useState<Post[]>([])
-    const [hasMore, setHasMore] = useState(true)
+    // The server renders the whole collection so crawlers and users without JS
+    // see every post. The mount effect below collapses it to the first page, so
+    // the first client render still matches the server HTML.
+    const [visibleCount, setVisibleCount] = useState(posts.length)
     const observerTarget = useRef<HTMLDivElement>(null)
+    const shouldReduceMotion = useReducedMotion()
 
-    // Inicializar con los primeros 6 posts
     useEffect(() => {
-        setDisplayedPosts(posts.slice(0, POSTS_PER_PAGE))
-        setHasMore(posts.length > POSTS_PER_PAGE)
+        setVisibleCount(initialVisibleCount(posts.length))
     }, [posts])
 
-    // Configurar Intersection Observer para infinite scroll
-    useEffect(() => {
-        if (!enableInfiniteScroll || !observerTarget.current) return
+    const totalPosts = posts.length
+    const hasMore = hasMorePosts(visibleCount, totalPosts)
 
+    const loadMore = () => {
+        setVisibleCount((current) => nextVisibleCount(current, totalPosts))
+    }
+
+    // Intersection Observer para infinite scroll. The updater is pure and
+    // index based, so the observer can stay mounted across page loads.
+    useEffect(() => {
+        const target = observerTarget.current
+        if (!enableInfiniteScroll || !target) return
+
+        const total = posts.length
         const observer = new IntersectionObserver(
             (entries) => {
-                if (entries[0].isIntersecting && hasMore) {
-                    setDisplayedPosts((prev) => {
-                        const nextIndex = prev.length
-                        const newPosts = posts.slice(nextIndex, nextIndex + POSTS_PER_PAGE)
-                        const allPosts = [...prev, ...newPosts]
-                        
-                        // Actualizar si hay más posts
-                        if (allPosts.length >= posts.length) {
-                            setHasMore(false)
-                        }
-                        
-                        return allPosts
-                    })
-                }
+                if (!entries[0].isIntersecting) return
+                setVisibleCount((current) => nextVisibleCount(current, total))
             },
             { threshold: 0.1 }
         )
 
-        observer.observe(observerTarget.current)
+        observer.observe(target)
 
         return () => observer.disconnect()
-    }, [hasMore, posts, enableInfiniteScroll])
+    }, [enableInfiniteScroll, posts.length])
 
     return (
-        <div className="w-full max-w-5xl mx-auto px-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-6 md:gap-8 auto-rows-fr">
-                <AnimatePresence mode={"sync"}>
-                    {displayedPosts.map((post, index) => (
-                        <motion.div
-                            key={`${post.slug}`}
-                            initial={{ opacity: 0, y: 20, scale: 0.9 }}
-                            animate={{
-                                opacity: 1,
-                                y: 0,
-                                scale: 1,
-                                transition: {
-                                    duration: 0.4,
-                                    delay: index * 0.1,
-                                    ease: "easeOut",
-                                },
-                            }}
-                            exit={{
-                                opacity: 0,
-                                y: -20,
-                                scale: 0.9,
-                                transition: {
-                                    duration: 0.2,
-                                },
-                            }}
-                            layout
-                            className="w-full max-w-sm mx-auto"
-                        >
-                            <PostCard key={post.slug} post={post} />
-                        </motion.div>
-                    ))}
-                </AnimatePresence>
-            </div>
+        <div className="mx-auto w-full max-w-5xl px-6">
+            {/* No `AnimatePresence`: collapsing to the first page must not
+                exit-animate the rows that only exist for the server HTML, or the
+                whole list would flash on every load. */}
+            <ol className="border-t border-border">
+                {visiblePosts(posts, visibleCount).map((post, index) => (
+                    <motion.li
+                        key={post.slug}
+                        className="border-b border-border"
+                        initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+                        animate={shouldReduceMotion ? undefined : { opacity: 1, y: 0 }}
+                        transition={
+                            shouldReduceMotion
+                                ? undefined
+                                : { duration: 0.25, delay: index * 0.04, ease: "easeOut" }
+                        }
+                    >
+                        <PostIndexRow post={post} number={index + 1} />
+                    </motion.li>
+                ))}
+            </ol>
 
-            {displayedPosts.length === 0 && (
-                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-center py-16">
-                    <p className="text-slate-500 dark:text-slate-400 text-lg">No hay artículos en esta categoría</p>
+            {visibleCount === 0 && (
+                <motion.div
+                    initial={shouldReduceMotion ? false : { opacity: 0 }}
+                    animate={shouldReduceMotion ? undefined : { opacity: 1 }}
+                    className="py-16 text-center"
+                >
+                    <p className="text-lg text-muted-foreground">No hay artículos en esta categoría</p>
                 </motion.div>
             )}
 
-            {/* Elemento centinela para infinite scroll */}
+            {/* Announces the current page: the sentinel below is decorative only. */}
+            <p aria-live="polite" className="sr-only">
+                Mostrando {visibleCount} de {totalPosts} artículos
+            </p>
+
+            {/* Keyboard- and screen-reader-friendly alternative to the infinite scroll. */}
             {enableInfiniteScroll && hasMore && (
-                <div ref={observerTarget} className="flex justify-center py-8">
-                    <div className="inline-flex items-center gap-2">
-                        <div className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600 animate-pulse"></div>
-                        <div className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600 animate-pulse" style={{ animationDelay: '0.2s' }}></div>
-                        <div className="w-2 h-2 rounded-full bg-slate-300 dark:bg-slate-600 animate-pulse" style={{ animationDelay: '0.4s' }}></div>
-                    </div>
+                <div className="flex justify-center pt-6">
+                    <Button type="button" variant="outline" onClick={loadMore}>
+                        Cargar más
+                    </Button>
+                </div>
+            )}
+
+            {/* Elemento centinela para infinite scroll */}
+            {enableInfiniteScroll && (
+                <div ref={observerTarget} className="flex justify-center py-8" aria-hidden="true">
+                    {hasMore && (
+                        <div className="inline-flex items-center gap-2">
+                            <div className="h-2 w-2 animate-pulse rounded-full bg-border motion-reduce:animate-none"></div>
+                            <div className="h-2 w-2 animate-pulse rounded-full bg-border motion-reduce:animate-none" style={{ animationDelay: '0.2s' }}></div>
+                            <div className="h-2 w-2 animate-pulse rounded-full bg-border motion-reduce:animate-none" style={{ animationDelay: '0.4s' }}></div>
+                        </div>
+                    )}
                 </div>
             )}
         </div>

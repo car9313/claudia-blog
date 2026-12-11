@@ -4,8 +4,9 @@ date: "2024-01-05"
 excerpt: "Técnicas y mejores prácticas para optimizar el rendimiento de tus aplicaciones Next.js y ofrecer una experiencia de usuario excepcional."
 category: "Next.js"
 tags: ["nextjs", "performance", "optimization"]
-author: "Tu Nombre"
-image: "/placeholder.svg?height=400&width=800"
+author: "Claudia"
+series: "Optimización de rendimiento"
+seriesOrder: 1
 ---
 
 # Optimización de Rendimiento en Next.js

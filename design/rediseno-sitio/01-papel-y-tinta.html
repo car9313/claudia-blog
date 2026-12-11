@@ -1,0 +1,1023 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1440">
+  <title>DevBlog · Papel y tinta</title>
+  <meta name="description" content="Dirección visual «Papel y tinta» para DevBlog: diario impreso, tipografía serif, reglas de un pelo y un solo acento bermellón.">
+  <style>
+    :root {
+      --paper: oklch(0.975 0.012 85);
+      --surface: oklch(0.955 0.015 85);
+      --ink: oklch(0.20 0.015 70);
+      --ink-soft: oklch(0.44 0.02 70);
+      --rule: oklch(0.86 0.02 85);
+      --rule-strong: oklch(0.72 0.02 85);
+      --accent: oklch(0.47 0.17 28);
+
+      --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+      --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, "Courier New", monospace;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: var(--paper);
+      scroll-behavior: smooth;
+    }
+
+    body {
+      width: 1440px;
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-ui);
+      font-size: 16px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+      transition: color 140ms linear;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+      transition: color 140ms linear;
+    }
+
+    h1,
+    h2,
+    p,
+    ul,
+    ol,
+    figure,
+    blockquote,
+    pre {
+      margin: 0;
+    }
+
+    ul {
+      padding: 0;
+      list-style: none;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .skip-link {
+      position: absolute;
+      left: 64px;
+      top: -80px;
+      z-index: 20;
+      display: inline-block;
+      padding: 12px 20px;
+      background: var(--paper);
+      border: 1px solid var(--ink);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .skip-link:focus {
+      top: 16px;
+    }
+
+    /* ---------- tipografía de sistema ---------- */
+
+    .display {
+      font-family: var(--font-display);
+      letter-spacing: -0.015em;
+      text-wrap: balance;
+      font-weight: 400;
+    }
+
+    .label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.4;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      font-weight: 400;
+    }
+
+    /* ---------- cabecera ---------- */
+
+    .masthead {
+      border-top: 1px solid var(--ink);
+    }
+
+    .masthead-rule {
+      border-top: 1px solid var(--ink);
+      margin-top: 4px;
+      padding: 26px 64px 20px;
+    }
+
+    .masthead-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 48px;
+    }
+
+    .wordmark {
+      display: inline-block;
+      font-family: var(--font-display);
+      font-size: 30px;
+      line-height: 1;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+
+    .wordmark:hover {
+      color: var(--accent);
+    }
+
+    .tagline {
+      margin-top: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.4;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+
+    .site-nav {
+      display: flex;
+      align-items: center;
+      gap: 30px;
+      padding-bottom: 2px;
+    }
+
+    .site-nav a,
+    .site-nav button {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink);
+      padding-bottom: 3px;
+      border-bottom: 1px solid transparent;
+    }
+
+    .site-nav a:hover,
+    .site-nav button:hover {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .site-nav a[aria-current="page"] {
+      color: var(--accent);
+      border-bottom: 2px solid var(--accent);
+    }
+
+    .icon {
+      display: block;
+      flex: none;
+    }
+
+    /* ---------- hero ---------- */
+
+    main {
+      padding: 0 64px;
+    }
+
+    .hero {
+      padding: 58px 0 46px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .hero h1 {
+      margin-top: 20px;
+      max-width: 1140px;
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: 72px;
+      line-height: 1.04;
+      letter-spacing: -0.015em;
+      text-wrap: balance;
+      color: var(--ink);
+    }
+
+    .deck {
+      margin-top: 26px;
+      max-width: 62ch;
+      font-size: 19px;
+      line-height: 1.6;
+      color: var(--ink-soft);
+    }
+
+    .hero-link {
+      display: inline-block;
+      margin-top: 26px;
+      font-size: 15px;
+      color: var(--accent);
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 4px;
+    }
+
+    .hero-link:hover {
+      text-decoration-thickness: 2px;
+    }
+
+    /* ---------- cuerpo a dos columnas ---------- */
+
+    .board {
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 64px;
+      padding: 40px 0 56px;
+    }
+
+    .filter {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 22px;
+      padding-bottom: 22px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .filter a {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      padding-bottom: 3px;
+      border-bottom: 2px solid transparent;
+    }
+
+    .filter a:hover {
+      color: var(--accent);
+    }
+
+    .filter a[aria-current="true"] {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    /* ---------- índice de posts ---------- */
+
+    .index {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .index thead th {
+      padding: 20px 0 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 400;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      text-align: left;
+      border-bottom: 1px solid var(--rule-strong);
+      vertical-align: bottom;
+    }
+
+    .index .col-num {
+      width: 48px;
+    }
+
+    .index thead th:nth-child(2),
+    .index tbody td:nth-child(2) {
+      padding-right: 28px;
+    }
+
+    .index .col-cat {
+      width: 150px;
+    }
+
+    .index .col-date {
+      width: 116px;
+      text-align: right;
+    }
+
+    .index tbody tr {
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .index tbody td {
+      padding: 18px 0;
+      vertical-align: baseline;
+    }
+
+    .row-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      color: var(--ink-soft);
+      transition: color 140ms linear;
+    }
+
+    .row-title {
+      font-family: var(--font-display);
+      font-size: 26px;
+      font-weight: 400;
+      line-height: 1.2;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      text-wrap: balance;
+    }
+
+    .row-cat,
+    .row-date {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      white-space: nowrap;
+    }
+
+    .row-date {
+      text-align: right;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+    }
+
+    .excerpt {
+      margin-top: 8px;
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--ink-soft);
+    }
+
+    .index tbody tr:hover .row-num {
+      color: var(--accent);
+    }
+
+    .index tbody tr:hover .row-title {
+      color: var(--accent);
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 4px;
+    }
+
+    .row-title:focus-visible {
+      text-decoration: underline;
+      text-decoration-thickness: 2px;
+      text-underline-offset: 4px;
+    }
+
+    /* ---------- columna lateral ---------- */
+
+    .aside {
+      align-self: start;
+      position: sticky;
+      top: 32px;
+      margin-left: -32px;
+      padding-left: 32px;
+      border-left: 1px solid var(--rule-strong);
+    }
+
+    .aside-block {
+      padding: 22px 0 24px;
+      border-top: 1px solid var(--rule);
+    }
+
+    .aside-block:first-child {
+      border-top: 0;
+      padding-top: 0;
+    }
+
+    .aside-block h2 {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 400;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    .aside-copy {
+      margin-top: 12px;
+      font-size: 15px;
+      line-height: 1.62;
+      color: var(--ink-soft);
+    }
+
+    .aside-copy strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .count-list {
+      margin-top: 12px;
+    }
+
+    .count-list li {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .count-list li:last-child {
+      border-bottom: 0;
+    }
+
+    .count-list a {
+      font-size: 15px;
+      color: var(--ink);
+    }
+
+    .count-list a:hover {
+      color: var(--accent);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+
+    .count {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      color: var(--ink-soft);
+    }
+
+    .featured-title {
+      display: inline-block;
+      margin-top: 12px;
+      font-family: var(--font-display);
+      font-size: 19px;
+      line-height: 1.28;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      text-wrap: balance;
+    }
+
+    .featured-title:hover {
+      color: var(--accent);
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 4px;
+    }
+
+    .featured-date {
+      margin-top: 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      color: var(--ink-soft);
+    }
+
+    .aside-note {
+      padding-top: 18px;
+      border-top: 1px solid var(--rule);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+
+    /* ---------- muestra de lectura ---------- */
+
+    .sample {
+      border-top: 1px solid var(--ink);
+      padding-top: 4px;
+    }
+
+    .sample-rule {
+      border-top: 1px solid var(--ink);
+      padding: 34px 0 72px;
+    }
+
+    .sample .label {
+      color: var(--ink-soft);
+    }
+
+    .post h2 {
+      margin-top: 18px;
+      max-width: 760px;
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: 44px;
+      line-height: 1.1;
+      letter-spacing: -0.015em;
+      text-wrap: balance;
+      color: var(--ink);
+    }
+
+    .post-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 14px;
+      margin-top: 18px;
+      padding-bottom: 26px;
+      border-bottom: 1px solid var(--rule);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+
+    .post-meta .dot {
+      color: var(--rule-strong);
+    }
+
+    .prose {
+      margin-top: 30px;
+      max-width: 68ch;
+      font-size: 18px;
+      line-height: 1.75;
+      color: var(--ink);
+    }
+
+    .prose p + p {
+      margin-top: 22px;
+    }
+
+    .prose a {
+      color: var(--accent);
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 3px;
+    }
+
+    .prose a:hover {
+      text-decoration-thickness: 2px;
+    }
+
+    .prose :not(pre) > code {
+      padding: 1px 5px;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      font-family: var(--font-mono);
+      font-size: 15px;
+      letter-spacing: 0;
+      color: var(--ink);
+    }
+
+    .code-block {
+      margin: 30px 0;
+      max-width: 780px;
+      background: var(--surface);
+      border: 1px solid var(--rule-strong);
+    }
+
+    .code-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--rule-strong);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+
+    .code-block pre {
+      padding: 18px 16px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.65;
+      color: var(--ink);
+      tab-size: 2;
+    }
+
+    .code-block code {
+      background: none;
+      border: 0;
+      padding: 0;
+      font-size: inherit;
+      font-family: inherit;
+      color: inherit;
+    }
+
+    .quote {
+      margin: 32px 0;
+      padding: 4px 0 4px 22px;
+      border-left: 3px solid var(--accent);
+      max-width: 62ch;
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: 21px;
+      line-height: 1.5;
+      letter-spacing: -0.005em;
+      color: var(--ink);
+    }
+
+    .quote footer {
+      margin-top: 10px;
+      font-family: var(--font-mono);
+      font-style: normal;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+
+    .prose ul {
+      margin: 26px 0;
+      max-width: 64ch;
+      padding-left: 22px;
+      list-style: square;
+    }
+
+    .prose ul li {
+      padding-left: 6px;
+      line-height: 1.7;
+    }
+
+    .prose ul li + li {
+      margin-top: 10px;
+    }
+
+    .prose ul li::marker {
+      color: var(--accent);
+    }
+
+    /* ---------- colofón ---------- */
+
+    .colophon {
+      border-top: 1px solid var(--ink);
+    }
+
+    .colophon-rule {
+      border-top: 1px solid var(--ink);
+      margin-top: 4px;
+      padding: 30px 64px 40px;
+    }
+
+    .colophon-cols {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr 1fr;
+    }
+
+    .colophon-col {
+      padding: 0 32px;
+    }
+
+    .colophon-col:first-child {
+      padding-left: 0;
+    }
+
+    .colophon-col + .colophon-col {
+      border-left: 1px solid var(--rule);
+    }
+
+    .colophon .wordmark {
+      font-size: 22px;
+    }
+
+    .colophon .year {
+      margin-top: 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      color: var(--ink-soft);
+    }
+
+    .colophon-links {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    .colophon-links a {
+      font-size: 14px;
+      color: var(--ink);
+    }
+
+    .colophon-links a:hover {
+      color: var(--accent);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+
+    .colophon-foot {
+      margin-top: 34px;
+      padding-top: 16px;
+      border-top: 1px solid var(--rule);
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      *,
+      *::before,
+      *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+  <header class="masthead">
+    <div class="masthead-rule">
+      <div class="masthead-row">
+        <div>
+          <a class="wordmark" href="#contenido">DevBlog</a>
+          <p class="tagline">Blog personal sobre desarrollo web, React, TypeScript y Next.js</p>
+        </div>
+        <nav class="site-nav" aria-label="Navegación principal">
+          <a href="#contenido" aria-current="page">Inicio</a>
+          <a href="#categorias">Categorías</a>
+          <button type="button" class="search-trigger">
+            <svg class="icon" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+              <circle cx="6.6" cy="6.6" r="4.7" fill="none" stroke="currentColor" stroke-width="1.4"></circle>
+              <line x1="10.2" y1="10.2" x2="14.4" y2="14.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"></line>
+            </svg>
+            Buscar
+          </button>
+          <button type="button">Tema</button>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="hero" aria-labelledby="titulo-principal">
+      <p class="label">Actualizado · enero 2026</p>
+      <h1 id="titulo-principal">Escribo sobre lo que rompe<br>y lo que arregla el frontend.</h1>
+      <p class="deck">
+        Notas de trabajo sobre rendimiento, hidratación y tipado: lo que medí, lo que salió mal y el
+        parche que terminó quedándose en producción.
+      </p>
+      <a class="hero-link" href="#indice">Leer el último post →</a>
+    </section>
+
+    <div class="board">
+      <div class="index-col">
+        <nav class="filter" aria-label="Filtrar el índice por categoría">
+          <a href="#indice" aria-current="true">Todos</a>
+          <a href="#indice">Performance</a>
+          <a href="#indice">React</a>
+          <a href="#indice">Next.js</a>
+          <a href="#indice">JavaScript</a>
+          <a href="#indice">TypeScript</a>
+          <a href="#indice">Tutorial</a>
+        </nav>
+
+        <table class="index" id="indice">
+          <caption class="sr-only">
+            Índice de posts, del más reciente al más antiguo. Siete entradas sobre ocho publicadas.
+          </caption>
+          <thead>
+            <tr>
+              <th class="col-num" scope="col">Nº</th>
+              <th scope="col">Título</th>
+              <th class="col-cat" scope="col">Categoría</th>
+              <th class="col-date" scope="col">Fecha</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="row-num">01</td>
+              <td>
+                <a class="row-title" href="#muestra">Optimización de rendimiento: cache de posts y reducción de I/O en un blog Next.js</a>
+                <p class="excerpt">De ocho lecturas de disco por request a una sola entrada caliente en caché.</p>
+              </td>
+              <td class="row-cat">Performance</td>
+              <td class="row-date">30 ene 2026</td>
+            </tr>
+            <tr>
+              <td class="row-num">02</td>
+              <td><a class="row-title" href="#muestra">Optimización de rendimiento: tratamiento del resaltado de código (Shiki)</a></td>
+              <td class="row-cat">Performance</td>
+              <td class="row-date">30 ene 2026</td>
+            </tr>
+            <tr>
+              <td class="row-num">03</td>
+              <td><a class="row-title" href="#muestra">Infinite Scroll: implementación profesional con React y Intersection Observer</a></td>
+              <td class="row-cat">React</td>
+              <td class="row-date">23 ene 2026</td>
+            </tr>
+            <tr>
+              <td class="row-num">04</td>
+              <td><a class="row-title" href="#muestra">Intersection Observer API: la guía definitiva</a></td>
+              <td class="row-cat">JavaScript</td>
+              <td class="row-date">23 ene 2026</td>
+            </tr>
+            <tr>
+              <td class="row-num">05</td>
+              <td><a class="row-title" href="#muestra">Por qué las fechas rompen la hidratación en Next.js (y cómo solucionarlo)</a></td>
+              <td class="row-cat">Next.js</td>
+              <td class="row-date">22 ene 2026</td>
+            </tr>
+            <tr>
+              <td class="row-num">06</td>
+              <td><a class="row-title" href="#muestra">Cómo funciona SafeImage</a></td>
+              <td class="row-cat">Next.js</td>
+              <td class="row-date">22 ene 2026</td>
+            </tr>
+            <tr>
+              <td class="row-num">07</td>
+              <td><a class="row-title" href="#muestra">TypeScript avanzado: tipos condicionales</a></td>
+              <td class="row-cat">TypeScript</td>
+              <td class="row-date">10 ene 2026</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <aside class="aside" aria-label="Información del blog">
+        <section class="aside-block">
+          <h2>Sobre el blog</h2>
+          <p class="aside-copy">
+            Soy <strong>Claudia</strong>, programadora frontend en Buenos Aires. Escribo lo que
+            aprendo construyendo con React y Next.js: números, no recetas.
+          </p>
+        </section>
+
+        <section class="aside-block" id="categorias">
+          <h2>Categorías</h2>
+          <ul class="count-list">
+            <li><a href="#indice">Performance</a><span class="count">2</span></li>
+            <li><a href="#indice">Next.js</a><span class="count">2</span></li>
+            <li><a href="#indice">React</a><span class="count">1</span></li>
+            <li><a href="#indice">JavaScript</a><span class="count">1</span></li>
+            <li><a href="#indice">TypeScript</a><span class="count">1</span></li>
+            <li><a href="#indice">Tutorial</a><span class="count">1</span></li>
+          </ul>
+        </section>
+
+        <section class="aside-block">
+          <h2>Destacado</h2>
+          <a class="featured-title" href="#muestra">Optimización de rendimiento: cache de posts y reducción de I/O en un blog Next.js</a>
+          <p class="featured-date">30 ene 2026 · 12 min</p>
+        </section>
+
+        <p class="aside-note">Sin tracking, sin cookies</p>
+      </aside>
+    </div>
+
+    <section class="sample" aria-labelledby="muestra-titulo">
+      <div class="sample-rule">
+        <p class="label">Así se lee un post</p>
+
+        <article class="post" id="muestra">
+          <h2 id="muestra-titulo">Por qué las fechas rompen la hidratación en Next.js (y cómo solucionarlo)</h2>
+
+          <p class="post-meta">
+            <span>22 ene 2026</span>
+            <span class="dot" aria-hidden="true">·</span>
+            <span>Next.js</span>
+            <span class="dot" aria-hidden="true">·</span>
+            <span>8 min de lectura</span>
+          </p>
+
+          <div class="prose">
+            <p>
+              El bug aparece siempre igual: abrís el post, mirás la consola y ahí está el clásico
+              <code>Hydration failed because the initial UI does not match</code>. La causa casi nunca
+              es React: es <code>Intl.DateTimeFormat</code> resolviendo la zona horaria del visitante en
+              un componente que también se renderiza en el servidor.
+            </p>
+            <p>
+              El servidor formatea con la zona del contenedor —normalmente UTC—, el navegador
+              formatea con la zona de quien lee, y las dos cadenas no coinciden. React no puede
+              distinguir un desacuerdo de zona horaria de un árbol roto, así que descarta el HTML y
+              vuelve a montar todo.
+            </p>
+
+            <figure class="code-block">
+              <figcaption class="code-head">
+                <span>typescript</span>
+                <span>post-date.tsx</span>
+              </figcaption>
+              <pre><code>'use client'
+
+import { useEffect, useState } from 'react'
+
+type Props = { iso: string; locale?: string }
+
+export function PostDate({ iso, locale = 'es-AR' }: Props) {
+  const [label, setLabel] = useState(iso)
+
+  useEffect(() =&gt; {
+    const format = new Intl.DateTimeFormat(locale, { dateStyle: 'long' })
+    setLabel(format.format(new Date(iso)))
+  }, [iso, locale])
+
+  return &lt;time dateTime={iso}&gt;{label}&lt;/time&gt;
+}</code></pre>
+            </figure>
+
+            <blockquote class="quote">
+              <p>
+                La regla que me sirve: si un valor depende de la zona horaria de quien lee, no se
+                renderiza en el servidor. Se hidrata después, o no existe.
+              </p>
+              <footer>Regla de la casa, no del framework</footer>
+            </blockquote>
+
+            <ul>
+              <li>
+                Formateá las fechas con una zona fija en el servidor y mostrá el formato del visitante
+                recién después de hidratar: el HTML inicial deja de ser una promesa rota.
+              </li>
+              <li>
+                Si el texto tiene que estar en el HTML inicial, dejá <code>&lt;time&gt;</code> con la
+                fecha en ISO y el formato legible para el cliente.
+              </li>
+            </ul>
+
+            <p>
+              Con ese cambio la advertencia desapareció y el post siguió renderizándose en el
+              servidor: el HTML inicial ya no depende de quién lo pide. Podés leer el detalle de las
+              mediciones en <a href="#indice">el índice de posts</a>.
+            </p>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="colophon">
+    <div class="colophon-rule">
+      <div class="colophon-cols">
+        <div class="colophon-col">
+          <a class="wordmark" href="#contenido">DevBlog</a>
+          <p class="year">© 2026 · Claudia Alfonso</p>
+        </div>
+
+        <div class="colophon-col">
+          <p class="label">Secciones</p>
+          <nav class="colophon-links" aria-label="Secciones">
+            <a href="#contenido">Inicio</a>
+            <a href="#indice">Categorías</a>
+            <a href="#indice">Buscar</a>
+          </nav>
+        </div>
+
+        <div class="colophon-col">
+          <p class="label">Contacto</p>
+          <nav class="colophon-links" aria-label="Contacto y suscripción">
+            <a href="#contenido">Escribime</a>
+            <a href="#contenido">RSS</a>
+          </nav>
+        </div>
+      </div>
+
+      <div class="colophon-foot">
+        <span>Hecho con Next.js y Markdown</span>
+        <span>Sin tracking, sin cookies</span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

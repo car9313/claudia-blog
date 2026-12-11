@@ -5,7 +5,8 @@ excerpt: "Detalle técnico de los cambios realizados para reducir TTFB y mejorar
 category: "Performance"
 tags: ["nextjs","performance","optimization","shiki","cache"]
 author: "Claudia"
-image: "/placeholder.svg"
+series: "Optimización de rendimiento"
+seriesOrder: 2
 ---
 
 # Optimización de rendimiento: cache de posts y reducción de I/O en un blog Next.js

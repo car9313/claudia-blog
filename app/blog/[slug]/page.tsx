@@ -7,11 +7,17 @@ import {
   getAllPostsCached,
   getPrevNextPost,
   getRelatedPosts,
+  getSeriesInfo,
 } from "@/lib/posts.server";
 import { processMarkdownToReact } from "@/lib/markdown";
-import { Badge } from "@/components/ui/badge";
+import {
+  buildBlogPostingJsonLd,
+  postSocialImage,
+  serializeJsonLd,
+  site,
+} from "@/lib/site";
 import { RelatedPosts } from "@/components/related-posts";
-import { Calendar, User, Clock, ArrowLeft, ArrowRight } from "lucide-react";
+import { Calendar, User, Clock, ArrowLeft, ArrowRight, Layers } from "lucide-react";
 
 interface BlogPostPageProps {
   params: Promise<{ slug: string }>;
@@ -29,7 +35,35 @@ export async function generateMetadata({
   const all = await getAllPostsCached();
   const post = all.find((p) => p.slug === slug);
   if (!post) return { title: "Post no encontrado" };
-  return { title: `${post.title} - DevBlog`, description: post.excerpt };
+
+  const url = `/blog/${post.slug}`;
+  const image = postSocialImage(post);
+
+  return {
+    // The layout's title template appends the site name.
+    title: post.title,
+    description: post.excerpt,
+    alternates: { canonical: url },
+    openGraph: {
+      type: "article",
+      title: post.title,
+      description: post.excerpt,
+      url,
+      siteName: site.name,
+      locale: site.locale,
+      publishedTime: post.dateRaw,
+      modifiedTime: post.dateRaw,
+      authors: [post.author],
+      tags: post.tags,
+      images: [{ url: image, alt: post.title }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: post.title,
+      description: post.excerpt,
+      images: [image],
+    },
+  };
 }
 
 export default async function BlogPostPage({ params }: BlogPostPageProps) {
@@ -40,61 +74,58 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   if (!post) notFound();
 
   const readingTime = Math.ceil(post.content.split(/\s+/).length / 200);
-  
-  const [prevNext, relatedPosts, content] = await Promise.all([
+
+  // `<` is escaped so a post title can never close the script tag.
+  const jsonLd = serializeJsonLd(buildBlogPostingJsonLd(post));
+
+  const [prevNext, relatedPosts, seriesInfo, content] = await Promise.all([
     getPrevNextPost(post.slug),
     getRelatedPosts(post),
+    getSeriesInfo(post.slug),
     processMarkdownToReact(post.content),
   ]);
 
   const { prevPost, nextPost } = prevNext;
 
+  // Dentro de una serie manda la serie: el anterior/siguiente global salta a
+  // otro tema y corta la lectura en el medio.
+  const navPrev = seriesInfo ? seriesInfo.prev : prevPost;
+  const navNext = seriesInfo ? seriesInfo.next : nextPost;
+
   return (
-    <div className="container py-12 mx-auto max-w-4xl px-6">
-      <article className="mx-auto">
-        <header className="mb-16 space-y-6">
-          <div className="flex flex-wrap gap-2">
-            <Badge
-              variant="secondary"
-              className="px-4 py-2 text-sm bg-primary/10 text-primary border-primary/20"
-            >
-              {post.category}
-            </Badge>
-            {post.tags.map((tag, index) => {
-              const colors = [
-                "border-secondary/30 text-secondary",
-                "border-accent/30 text-accent",
-              ];
-              return (
-                <Badge
-                  key={tag}
-                  variant="outline"
-                  className={`px-4 py-2 text-sm ${colors[index % colors.length]}`}
-                >
-                  {tag}
-                </Badge>
-              );
-            })}
-          </div>
-          <h1 className="text-4xl md:text-6xl font-bold tracking-tight text-balance leading-tight bg-linear-to-r from-primary via-secondary to-accent bg-clip-text text-transparent">
+    <div className="mx-auto w-full max-w-3xl px-6 py-12">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLd }}
+      />
+      <article>
+        <header className="plate mb-12 space-y-6">
+          <p className="flex flex-wrap items-baseline gap-x-2 font-mono text-[11px] uppercase tracking-[0.08em]">
+            <span className="text-primary">{post.category}</span>
+            {post.tags.map((tag) => (
+              <span key={tag} className="flex items-baseline gap-x-2">
+                <span aria-hidden="true" className="text-border">
+                  ·
+                </span>
+                <span className="text-muted-foreground">{tag}</span>
+              </span>
+            ))}
+          </p>
+          <h1 className="font-serif text-4xl md:text-5xl font-normal leading-[1.08] tracking-[-0.015em] text-balance text-foreground">
             {post.title}
           </h1>
-          <p className="text-xl md:text-2xl text-muted-foreground text-pretty leading-relaxed">
+          <p className="text-lg md:text-xl text-muted-foreground text-pretty leading-relaxed">
             {post.excerpt}
           </p>
-          <div className="flex flex-wrap items-center gap-6 text-sm text-muted-foreground pt-6 border-t border-border">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border pt-5 font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
             {post.author && (
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 bg-primary/10 rounded-full">
-                  <User className="h-4 w-4 text-primary" />
-                </div>
-                <span>{post.author}</span>
-              </div>
+              <span className="inline-flex items-center gap-1.5">
+                <User className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {post.author}
+              </span>
             )}
-            <div className="flex items-center gap-2">
-              <div className="p-1.5 bg-secondary/10 rounded-full">
-                <Calendar className="h-4 w-4 text-secondary" />
-              </div>
+            <span className="inline-flex items-center gap-1.5">
+              <Calendar className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <time dateTime={post.dateRaw ?? post.date}>
                 {new Date(post.dateRaw ?? post.date).toLocaleDateString(
                   "es-ES",
@@ -105,18 +136,22 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                   },
                 )}
               </time>
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="p-1.5 bg-accent/10 rounded-full">
-                <Clock className="h-4 w-4 text-accent" />
-              </div>
-              <span>{readingTime} min de lectura</span>
-            </div>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              {readingTime} min de lectura
+            </span>
+            {seriesInfo && (
+              <span className="inline-flex items-center gap-1.5">
+                <Layers className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {seriesInfo.name} · Parte {seriesInfo.position} de {seriesInfo.total}
+              </span>
+            )}
           </div>
         </header>
 
         {post.image && (
-          <div className="mb-16 rounded-2xl overflow-hidden shadow-2xl border-2 border-border">
+          <div className="mt-12 mb-12 w-full rounded-none border border-border shadow-none">
             <Image
               src={post.image}
               alt={post.title}
@@ -126,30 +161,53 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           </div>
         )}
 
-        <div className="prose w-full max-w-none mb-20">{content}</div>
+        <div className="prose w-full mb-20">{content}</div>
 
         {/* Previous / Next */}
-        <nav className="max-w-4xl mx-auto flex flex-col md:flex-row justify-center md:justify-between items-center gap-2 mt-12 mb-8">
-          {prevPost ? (
+        <nav
+          aria-label={seriesInfo ? `Serie ${seriesInfo.name}` : "Otros artículos"}
+          className="mt-16 mb-8 grid gap-4 sm:grid-cols-2"
+        >
+          {navPrev ? (
             <Link
-              href={`/blog/${prevPost.slug}`}
+              href={`/blog/${navPrev.slug}`}
               rel="prev"
-              className="inline-flex items-center gap-2 px-4 py-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-lg text-sm text-slate-700 dark:text-slate-300 transition-colors"
+              className="edge-link edge-link--prev group flex flex-col gap-2 border border-border p-5 transition-colors hover:border-primary/60 focus-visible:border-primary/60"
             >
-              <ArrowLeft className="w-4 h-4" />
-              <span className="truncate max-w-50">{prevPost.title}</span>
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+                <ArrowLeft
+                  className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                  aria-hidden="true"
+                />
+                {seriesInfo && seriesInfo.position > 1
+                  ? `Parte ${seriesInfo.position - 1} de ${seriesInfo.total}`
+                  : "Anterior"}
+              </span>
+              <span className="font-serif text-lg text-foreground transition-colors group-hover:text-primary group-focus-visible:text-primary">
+                {navPrev.title}
+              </span>
             </Link>
           ) : (
             <div />
           )}
-          {nextPost ? (
+          {navNext ? (
             <Link
-              href={`/blog/${nextPost.slug}`}
+              href={`/blog/${navNext.slug}`}
               rel="next"
-              className="inline-flex items-center gap-2 px-4 py-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-lg text-sm text-slate-700 dark:text-slate-300 transition-colors"
+              className="edge-link edge-link--next group flex flex-col gap-2 border border-border p-5 transition-colors hover:border-primary/60 focus-visible:border-primary/60"
             >
-              <span className="truncate max-w-50">{nextPost.title}</span>
-              <ArrowRight className="w-4 h-4" />
+              <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+                {seriesInfo && seriesInfo.position < seriesInfo.total
+                  ? `Parte ${seriesInfo.position + 1} de ${seriesInfo.total}`
+                  : "Siguiente"}
+                <ArrowRight
+                  className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+                  aria-hidden="true"
+                />
+              </span>
+              <span className="font-serif text-lg text-foreground transition-colors group-hover:text-primary group-focus-visible:text-primary">
+                {navNext.title}
+              </span>
             </Link>
           ) : (
             <div />
@@ -157,6 +215,30 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         </nav>
 
         {relatedPosts.length > 0 && <RelatedPosts posts={relatedPosts} />}
+
+        {/* Puerta de regreso: el lector que llegó al final es el único que
+            quiere más. Sin popup, sin newsletter, sin contador. */}
+        <aside className="mt-16 border-t-2 border-foreground pt-8">
+          <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+            Seguir
+          </p>
+          <p className="mt-3 max-w-[60ch] text-sm leading-relaxed text-foreground/90">
+            Si esto te sirvió, el{" "}
+            <a href="/rss.xml" className="link-ink text-primary">
+              feed RSS
+            </a>{" "}
+            te avisa cuando publico algo nuevo. Y en{" "}
+            <a
+              href="https://github.com/car9313"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="link-ink text-primary"
+            >
+              GitHub
+            </a>{" "}
+            está el resto de lo que hago.
+          </p>
+        </aside>
       </article>
     </div>
   );

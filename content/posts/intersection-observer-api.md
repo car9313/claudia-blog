@@ -5,8 +5,9 @@ excerpt: "Domina la Intersection Observer API: desde conceptos básicos hasta ca
 category: "JavaScript"
 tags: ["intersection-observer", "javascript", "performance", "web-api", "vanilla-js"]
 author: "Claudia"
-image: "/placeholder.svg?height=400&width=800"
 readTime: "15 min"
+series: "Intersection Observer"
+seriesOrder: 1
 ---
 
 # Intersection Observer API: La Guía Definitiva

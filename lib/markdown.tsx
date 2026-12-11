@@ -11,6 +11,7 @@ import remarkRehype from "remark-rehype";
 import rehypePrettyCode from "rehype-pretty-code";
 import rehypeReact from "rehype-react";
 import rehypeSanitize from "rehype-sanitize";
+import { bundledLanguages } from "shiki";
 
 import { jsx, jsxs, Fragment } from "react/jsx-runtime";
 
@@ -140,7 +141,7 @@ export function extractImagesFromParagraphs() {
             properties: {
               ...node.properties,
               className: [
-                ...(node.properties?.className || []),
+                ...toClassNameList(node.properties?.className),
                 "paragraph-with-images",
               ],
             },
@@ -152,7 +153,63 @@ export function extractImagesFromParagraphs() {
   };
 }
 
-/* --- Types para rehype-react components --- */
+/**
+ * `properties.className` en HAST puede ser string, array de string/number o
+ * booleano. Lo normalizamos a una lista de clases antes de extenderlo.
+ */
+function toClassNameList(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map((item) => String(item));
+  if (typeof value === "string") return value.split(/\s+/).filter(Boolean);
+  return [];
+}
+
+/* --- Plugin: un solo h1 por artículo, y es el del frontmatter --- */
+
+/**
+ * La página del artículo ya renderiza el título desde el frontmatter, así que el
+ * cuerpo no puede aportar ningún `h1`: un `# Título` al principio repetiría el
+ * título en pantalla, y cualquier otro `# ...` más abajo dejaría dos o más
+ * encabezados de nivel 1 en el documento. Por eso el primer `h1` del cuerpo se
+ * descarta y el resto baja a `h2`. Los demás niveles no se tocan y el contenido
+ * del post no se reescribe.
+ */
+export function normalizeHeadingLevels() {
+  return (tree: Node) => {
+    if (!("children" in tree)) return;
+
+    const children = (tree as Parent).children;
+    let index = 0;
+
+    // Los saltos de línea sueltos antes del título no cuentan como bloque.
+    while (index < children.length) {
+      const node = children[index];
+      const value = "value" in node ? String(node.value ?? "") : "";
+      if (node.type === "text" && value.trim() === "") {
+        index += 1;
+        continue;
+      }
+      break;
+    }
+
+    const first = children[index];
+    if (
+      first &&
+      first.type === "heading" &&
+      "depth" in first &&
+      first.depth === 1
+    ) {
+      children.splice(index, 1);
+    }
+
+    visit(tree as Parent, "heading", (node: Node) => {
+      if ("depth" in node && node.depth === 1) {
+        (node as { depth: number }).depth = 2;
+      }
+    });
+  };
+}
+
+/* --- Tipos para rehype-react components --- */
 type RehypeImgProps = React.ImgHTMLAttributes<HTMLImageElement> & {
   "data-inline"?: boolean | "true" | "false";
   dataInline?: boolean | "true" | "false";
@@ -162,45 +219,141 @@ type PreProps = React.ComponentPropsWithoutRef<"pre"> & {
   children?: React.ReactNode;
 };
 
+/* --- Configuración del pipeline --- */
+
+const PRETTY_CODE_OPTIONS = {
+  defaultLang: "txt",
+  theme: { light: "github-light", dark: "github-dark" },
+};
+
+const REHYPE_REACT_OPTIONS = {
+  jsx,
+  jsxs,
+  Fragment,
+  components: {
+    img: (props: RehypeImgProps) => {
+      const rawInline = props["data-inline"] ?? props.dataInline ?? false;
+      const inline = rawInline === true || rawInline === "true";
+      return (
+        <BlogImage
+          src={String(props.src ?? "")}
+          alt={String(props.alt ?? "")}
+          width={props.width ? Number(props.width) : undefined}
+          height={props.height ? Number(props.height) : undefined}
+          inline={inline}
+        />
+      );
+    },
+    pre: (props: PreProps) => <CodeBlock {...props} />,
+  },
+};
+
+const LANGUAGE_CLASS = /^language-(.+)$/;
+
+/**
+ * Degradación por bloque: si shiki no conoce el lenguaje, el bloque se marca
+ * como `txt` en vez de hacer fallar el artículo entero.
+ */
+function normalizeCodeLanguages() {
+  return (tree: Node) => {
+    visit(tree as Parent, "element", (node: Node) => {
+      if (!isElement(node) || node.tagName !== "code") return;
+
+      const classes = toClassNameList(node.properties?.className);
+      const current = classes.find((c) => LANGUAGE_CLASS.test(c));
+      if (!current) return;
+
+      const language = current.replace(LANGUAGE_CLASS, "$1").toLowerCase();
+      if (language in bundledLanguages) return;
+
+      node.properties = {
+        ...node.properties,
+        className: classes.map((c) => (c === current ? "language-txt" : c)),
+      };
+    });
+  };
+}
+
+async function renderContent(
+  content: string,
+  highlight: boolean,
+): Promise<ReactNode> {
+  if (highlight) {
+    const highlighted = await unified()
+      .use(remarkParse)
+      .use(remarkGfm)
+      .use(normalizeHeadingLevels)
+      .use(remarkRehype, { allowDangerousHtml: true })
+      .use(rehypeSanitize)
+      .use(normalizeCodeLanguages)
+      .use(rehypePrettyCode, PRETTY_CODE_OPTIONS)
+      .use(extractImagesFromParagraphs)
+      .use(rehypeReact, REHYPE_REACT_OPTIONS)
+      .process(content);
+
+    return highlighted.result as ReactNode;
+  }
+
+  const plain = await unified()
+    .use(remarkParse)
+    .use(remarkGfm)
+    .use(normalizeHeadingLevels)
+    .use(remarkRehype, { allowDangerousHtml: true })
+    .use(rehypeSanitize)
+    .use(normalizeCodeLanguages)
+    .use(extractImagesFromParagraphs)
+    .use(rehypeReact, REHYPE_REACT_OPTIONS)
+    .process(content);
+
+  return plain.result as ReactNode;
+}
+
+/* --- Cache acotada: el mismo contenido no se re-parsea en cada render --- */
+const CACHE_LIMIT = 32;
+const markdownCache = new Map<string, Promise<ReactNode>>();
+
+function readCached(content: string): Promise<ReactNode> | undefined {
+  const hit = markdownCache.get(content);
+  if (!hit) return undefined;
+
+  // Refresca la recencia para que la evicción sea LRU aproximada.
+  markdownCache.delete(content);
+  markdownCache.set(content, hit);
+
+  return hit;
+}
+
+function writeCached(content: string, value: Promise<ReactNode>): void {
+  markdownCache.set(content, value);
+
+  while (markdownCache.size > CACHE_LIMIT) {
+    const oldest = markdownCache.keys().next().value;
+    if (oldest === undefined) break;
+    markdownCache.delete(oldest);
+  }
+}
+
 /* --- Pipeline principal (Markdown -> ReactNode) --- */
 export async function processMarkdownToReact(
   content: string,
 ): Promise<ReactNode> {
-  try {
-    const file = await unified()
-      .use(remarkParse)
-      .use(remarkGfm)
-      .use(remarkRehype, { allowDangerousHtml: true })
-      .use(rehypeSanitize)
-      .use(rehypePrettyCode, {})
-      .use(extractImagesFromParagraphs)
-      .use(rehypeReact, {
-        jsx,
-        jsxs,
-        Fragment,
-        components: {
-          img: (props: RehypeImgProps) => {
-            const rawInline = props["data-inline"] ?? props.dataInline ?? false;
-            const inline = rawInline === true || rawInline === "true";
-            // passthrough props carefully (asegurando tipos)
-            return (
-              <BlogImage
-                src={String(props.src ?? "")}
-                alt={String(props.alt ?? "")}
-                width={props.width ? Number(props.width) : undefined}
-                height={props.height ? Number(props.height) : undefined}
-                inline={inline}
-              />
-            );
-          },
-          pre: (props: PreProps) => <CodeBlock {...props} />,
-        },
-      })
-      .process(content);
+  const cached = readCached(content);
+  if (cached) return cached;
 
-    return file.result as ReactNode;
-  } catch (error) {
-    console.error("Error procesando markdown:", error);
-    return <div className="prose">Error al procesar el contenido.</div>;
-  }
+  const pending = renderContent(content, true)
+    .catch((error: unknown) => {
+      console.error(
+        "Falló el resaltado de markdown, se reintenta sin resaltado:",
+        error,
+      );
+      return renderContent(content, false);
+    })
+    .catch((error: unknown) => {
+      console.error("Error procesando markdown:", error);
+      return <div className="prose">Error al procesar el contenido.</div>;
+    });
+
+  writeCached(content, pending);
+
+  return pending;
 }

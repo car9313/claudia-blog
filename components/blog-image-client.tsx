@@ -1,23 +1,21 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ImageIcon, RefreshCw } from "lucide-react";
 
 interface BlogImageClientProps {
-  anchorId: string;
-  alt?: string;
   retryDelayMs?: number;
 }
 
 /**
  * BlogImageClient (mejorado)
+ * - Encuentra su <img> desde su propio ref: sube al wrapper `[data-blog-image]` y
+ *   consulta el <img> de ese wrapper. Dos imágenes idénticas no comparten estado.
  * - Detecta imagen ya fallida al montar (img.complete && naturalWidth === 0).
  * - Oculta <img> roto y muestra overlay con botón reintentar.
  * - No cambia la jerarquía DOM (no provoca hydration mismatch).
  */
 export default function BlogImageClient({
-  anchorId,
-  alt,
   retryDelayMs = 200,
 }: BlogImageClientProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -25,16 +23,13 @@ export default function BlogImageClient({
   const [hasError, setHasError] = useState<boolean>(false);
   const [attempt, setAttempt] = useState<number>(0);
 
+  const findImage = useCallback((): HTMLImageElement | null => {
+    const wrapper = rootRef.current?.closest("[data-blog-image]");
+    return wrapper?.querySelector("img") ?? null;
+  }, []);
+
   useEffect(() => {
-    const anchor = document.getElementById(anchorId);
-    if (!anchor) return;
-
-    /*  const figure = anchor.closest("figure");
-    if (!figure) return; */
-    const container = anchor.closest("figure") ?? anchor.closest("span");
-    if (!container) return;
-
-    const img = container.querySelector("img") as HTMLImageElement | null;
+    const img = findImage();
     if (!img) return;
 
     let mounted = true;
@@ -52,12 +47,8 @@ export default function BlogImageClient({
     const onError = () => {
       if (!mounted) return;
       // hide the broken img to avoid browser broken-icon
-      try {
-        img.style.visibility = "hidden";
-        img.style.opacity = "0";
-      } catch (e) {
-        /* ignore style errors */
-      }
+      img.style.visibility = "hidden";
+      img.style.opacity = "0";
       setHasError(true);
       setIsLoaded(false);
     };
@@ -87,18 +78,10 @@ export default function BlogImageClient({
       img.removeEventListener("load", onLoad);
       img.removeEventListener("error", onError);
     };
-  }, [anchorId, attempt]);
-
-  const findImageFromAnchor = (anchorId: string): HTMLImageElement | null => {
-    const anchor = document.getElementById(anchorId);
-    if (!anchor) return null;
-    const container = anchor.closest("figure") ?? anchor.closest("span");
-    if (!container) return null;
-    return container.querySelector("img") as HTMLImageElement | null;
-  };
+  }, [attempt, findImage]);
 
   const handleRetry = () => {
-    const img = findImageFromAnchor(anchorId);
+    const img = findImage();
     if (!img) return;
 
     // show loader / hide previous overlay
@@ -119,19 +102,22 @@ export default function BlogImageClient({
   };
 
   return (
+    // The overlay is not aria-hidden: the loader is visible content and the error
+    // state must reach assistive tech. Each state carries its own semantics below.
     <div
       ref={rootRef}
-      id={`${anchorId}-client-root`}
-      aria-hidden={!hasError}
       className="absolute inset-0 flex items-center justify-center pointer-events-none"
     >
       {/* Error overlay */}
       {hasError && (
-        <div className="pointer-events-auto w-full h-full flex items-center justify-center">
-          <div className="max-w-2xl w-full text-center bg-white/90 dark:bg-slate-900/70 border border-border rounded-lg p-6 mx-4">
+        <div
+          role="alert"
+          className="pointer-events-auto w-full h-full flex items-center justify-center"
+        >
+          <div className="max-w-2xl w-full text-center bg-background/90 border border-border rounded-md p-6 mx-4">
             <div className="flex flex-col items-center gap-3">
               <div className="p-3 rounded-full bg-muted/10">
-                <ImageIcon className="w-6 h-6 text-muted-foreground" />
+                <ImageIcon className="w-6 h-6 text-muted-foreground" aria-hidden="true" />
               </div>
               <div className="text-sm text-muted-foreground">
                 Imagen no disponible
@@ -142,7 +128,7 @@ export default function BlogImageClient({
                 className="mt-3 inline-flex items-center gap-2 px-4 py-2 rounded-md bg-primary/10 text-primary border border-primary/20 hover:bg-primary/20"
                 type="button"
               >
-                <RefreshCw className="w-4 h-4" />
+                <RefreshCw className="w-4 h-4" aria-hidden="true" />
                 Reintentar
               </button>
             </div>
@@ -152,8 +138,12 @@ export default function BlogImageClient({
 
       {/* Loader */}
       {!hasError && !isLoaded && (
-        <div className="pointer-events-none w-full h-full flex items-center justify-center">
-          <div className="animate-pulse w-3/4 h-48 bg-muted/10 rounded-md" />
+        <div
+          role="status"
+          className="pointer-events-none w-full h-full flex items-center justify-center"
+        >
+          <div className="animate-pulse motion-reduce:animate-none w-3/4 h-48 bg-muted/10 rounded-md" />
+          <span className="sr-only">Cargando imagen</span>
         </div>
       )}
     </div>

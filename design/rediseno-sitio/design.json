@@ -1,0 +1,27 @@
+{
+  "title": "Rediseño del sitio — tres direcciones",
+  "brief": "Rediseño integral de un blog personal de programación en español (DevBlog): el diagnóstico del autor es que el sitio se siente demasiado pastel/colorido y con cara de plantilla genérica. Cada dirección cubre navbar, hero, filtro de categorías, listado de posts, una muestra de lectura de artículo y footer.",
+  "artboards": [
+    {
+      "file": "01-papel-y-tinta.html",
+      "title": "Papel y tinta",
+      "tradeoff": "Identidad editorial y legibilidad máxima, tipografía serif haciendo todo el trabajo; casi sin imágenes, así que no hay gancho visual inmediato.",
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "file": "02-consola.html",
+      "title": "Consola",
+      "tradeoff": "Credibilidad técnica y densidad alta con rail fijo y tabla de datos; más frío y menos invitante para quien no programa.",
+      "width": 1440,
+      "height": 1000
+    },
+    {
+      "file": "03-bloque-de-color.html",
+      "title": "Bloque de color",
+      "tradeoff": "Conserva color y energía pero plano y con contraste fuerte, grilla de revista con destacado asimétrico; es la más ruidosa y exige disciplina tipográfica.",
+      "width": 1440,
+      "height": 1000
+    }
+  ]
+}
