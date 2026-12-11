@@ -6,6 +6,8 @@ category: "Next.js"
 tags: [nextjs,image,responsive,components]
 author: "Claudia"
 
+series: "SafeImage"
+seriesOrder: 2
 ---
 
 # Cómo funciona `SafeImage`

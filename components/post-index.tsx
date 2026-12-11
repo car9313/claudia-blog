@@ -19,7 +19,7 @@ interface PostIndexRowProps {
 export const PostIndexRow = ({ post, number }: PostIndexRowProps) => (
     <Link
         href={`/blog/${post.slug}`}
-        className="group grid grid-cols-1 gap-x-6 gap-y-1 py-5 md:grid-cols-[3rem_1fr_9rem_7rem] md:items-baseline"
+        className="index-row group grid grid-cols-1 gap-x-6 gap-y-1 py-5 md:grid-cols-[3rem_1fr_9rem_7rem] md:items-baseline"
     >
         <span
             aria-hidden="true"
@@ -27,8 +27,15 @@ export const PostIndexRow = ({ post, number }: PostIndexRowProps) => (
         >
             {String(number).padStart(2, '0')}
         </span>
-        <span className="font-serif text-xl leading-snug tracking-[-0.01em] text-foreground group-hover:text-primary group-hover:underline group-hover:underline-offset-4 group-focus-visible:text-primary group-focus-visible:underline group-focus-visible:underline-offset-4 md:text-2xl">
-            {post.title}
+        <span className="flex flex-col gap-1">
+            <span className="font-serif text-xl leading-snug tracking-[-0.01em] text-foreground group-hover:text-primary group-hover:underline group-hover:underline-offset-4 group-focus-visible:text-primary group-focus-visible:underline group-focus-visible:underline-offset-4 md:text-2xl">
+                {post.title}
+            </span>
+            {post.series && (
+                <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+                    Serie · {post.series}
+                </span>
+            )}
         </span>
         <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground md:text-right">
             {post.category}
@@ -37,6 +44,11 @@ export const PostIndexRow = ({ post, number }: PostIndexRowProps) => (
             <time dateTime={post.dateRaw ?? post.date}>{post.date}</time>
             <span aria-hidden="true"> · </span>
             {post.readTime}
+            {/* La flecha dice que la fila entera es una puerta; es decorativa
+                porque el enlace ya es la fila. */}
+            <span aria-hidden="true" className="index-row-arrow">
+                →
+            </span>
         </span>
     </Link>
 )

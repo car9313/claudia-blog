@@ -87,6 +87,8 @@ export function parsePostFile(fileName: string, fileContents: string): Post {
     dateRaw: frontmatter.date,
     published: frontmatter.published !== false,
     image: frontmatter.image,
+    series: frontmatter.series,
+    seriesOrder: frontmatter.seriesOrder,
   };
 }
 
@@ -211,7 +213,63 @@ function toSummary(post: Post): PostSummary {
     date: post.date,
     dateRaw: post.dateRaw,
     image: post.image,
+    series: post.series,
+    seriesOrder: post.seriesOrder,
   };
+}
+
+/**
+ * Serie a la que pertenece un post y cómo navegar dentro de ella.
+ */
+export interface SeriesInfo {
+  name: string;
+  /** Posición del post actual, desde 1. */
+  position: number;
+  total: number;
+  prev: PostSummary | null;
+  next: PostSummary | null;
+}
+
+/**
+ * Partes de una serie, en orden de lectura (`seriesOrder`), no por fecha: el
+ * orden en que se escribieron no siempre es el orden en que se leen.
+ */
+export function getSeriesPostsFromAll(allPosts: Post[], series: string): Post[] {
+  return allPosts
+    .filter((post) => post.series === series)
+    .sort(
+      (a, b) =>
+        (a.seriesOrder ?? 0) - (b.seriesOrder ?? 0) ||
+        new Date(a.dateRaw).getTime() - new Date(b.dateRaw).getTime(),
+    );
+}
+
+/**
+ * `null` cuando el post no declara serie: en ese caso el artículo usa la
+ * navegación global de anterior/siguiente, como siempre.
+ */
+export function getSeriesInfoFromAll(
+  allPosts: Post[],
+  slug: string,
+): SeriesInfo | null {
+  const current = findPostInAll(allPosts, slug);
+  if (!current?.series) return null;
+
+  const parts = getSeriesPostsFromAll(allPosts, current.series);
+  const index = parts.findIndex((post) => post.slug === slug);
+  if (index < 0) return null;
+
+  return {
+    name: current.series,
+    position: index + 1,
+    total: parts.length,
+    prev: index > 0 ? toSummary(parts[index - 1]) : null,
+    next: index < parts.length - 1 ? toSummary(parts[index + 1]) : null,
+  };
+}
+
+export async function getSeriesInfo(slug: string): Promise<SeriesInfo | null> {
+  return getSeriesInfoFromAll(await getAllPostsCached(), slug);
 }
 
 /**

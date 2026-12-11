@@ -7,6 +7,7 @@ import {
   getAllPostsCached,
   getPrevNextPost,
   getRelatedPosts,
+  getSeriesInfo,
 } from "@/lib/posts.server";
 import { processMarkdownToReact } from "@/lib/markdown";
 import {
@@ -16,7 +17,7 @@ import {
   site,
 } from "@/lib/site";
 import { RelatedPosts } from "@/components/related-posts";
-import { Calendar, User, Clock, ArrowLeft, ArrowRight } from "lucide-react";
+import { Calendar, User, Clock, ArrowLeft, ArrowRight, Layers } from "lucide-react";
 
 interface BlogPostPageProps {
   params: Promise<{ slug: string }>;
@@ -77,13 +78,19 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   // `<` is escaped so a post title can never close the script tag.
   const jsonLd = serializeJsonLd(buildBlogPostingJsonLd(post));
 
-  const [prevNext, relatedPosts, content] = await Promise.all([
+  const [prevNext, relatedPosts, seriesInfo, content] = await Promise.all([
     getPrevNextPost(post.slug),
     getRelatedPosts(post),
+    getSeriesInfo(post.slug),
     processMarkdownToReact(post.content),
   ]);
 
   const { prevPost, nextPost } = prevNext;
+
+  // Dentro de una serie manda la serie: el anterior/siguiente global salta a
+  // otro tema y corta la lectura en el medio.
+  const navPrev = seriesInfo ? seriesInfo.prev : prevPost;
+  const navNext = seriesInfo ? seriesInfo.next : nextPost;
 
   return (
     <div className="mx-auto w-full max-w-3xl px-6 py-12">
@@ -92,7 +99,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         dangerouslySetInnerHTML={{ __html: jsonLd }}
       />
       <article>
-        <header className="mb-12 space-y-6">
+        <header className="plate mb-12 space-y-6">
           <p className="flex flex-wrap items-baseline gap-x-2 font-mono text-[11px] uppercase tracking-[0.08em]">
             <span className="text-primary">{post.category}</span>
             {post.tags.map((tag) => (
@@ -134,6 +141,12 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {readingTime} min de lectura
             </span>
+            {seriesInfo && (
+              <span className="inline-flex items-center gap-1.5">
+                <Layers className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {seriesInfo.name} · Parte {seriesInfo.position} de {seriesInfo.total}
+              </span>
+            )}
           </div>
         </header>
 
@@ -152,44 +165,48 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
         {/* Previous / Next */}
         <nav
-          aria-label="Otros artículos"
+          aria-label={seriesInfo ? `Serie ${seriesInfo.name}` : "Otros artículos"}
           className="mt-16 mb-8 grid gap-4 sm:grid-cols-2"
         >
-          {prevPost ? (
+          {navPrev ? (
             <Link
-              href={`/blog/${prevPost.slug}`}
+              href={`/blog/${navPrev.slug}`}
               rel="prev"
-              className="group flex flex-col gap-2 border border-border p-5 transition-colors hover:border-primary/60 focus-visible:border-primary/60"
+              className="edge-link edge-link--prev group flex flex-col gap-2 border border-border p-5 transition-colors hover:border-primary/60 focus-visible:border-primary/60"
             >
               <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
                 <ArrowLeft
                   className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
                   aria-hidden="true"
                 />
-                Anterior
+                {seriesInfo && seriesInfo.position > 1
+                  ? `Parte ${seriesInfo.position - 1} de ${seriesInfo.total}`
+                  : "Anterior"}
               </span>
               <span className="font-serif text-lg text-foreground transition-colors group-hover:text-primary group-focus-visible:text-primary">
-                {prevPost.title}
+                {navPrev.title}
               </span>
             </Link>
           ) : (
             <div />
           )}
-          {nextPost ? (
+          {navNext ? (
             <Link
-              href={`/blog/${nextPost.slug}`}
+              href={`/blog/${navNext.slug}`}
               rel="next"
-              className="group flex flex-col gap-2 border border-border p-5 transition-colors hover:border-primary/60 focus-visible:border-primary/60"
+              className="edge-link edge-link--next group flex flex-col gap-2 border border-border p-5 transition-colors hover:border-primary/60 focus-visible:border-primary/60"
             >
               <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
-                Siguiente
+                {seriesInfo && seriesInfo.position < seriesInfo.total
+                  ? `Parte ${seriesInfo.position + 1} de ${seriesInfo.total}`
+                  : "Siguiente"}
                 <ArrowRight
                   className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
                   aria-hidden="true"
                 />
               </span>
               <span className="font-serif text-lg text-foreground transition-colors group-hover:text-primary group-focus-visible:text-primary">
-                {nextPost.title}
+                {navNext.title}
               </span>
             </Link>
           ) : (
@@ -198,6 +215,30 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         </nav>
 
         {relatedPosts.length > 0 && <RelatedPosts posts={relatedPosts} />}
+
+        {/* Puerta de regreso: el lector que llegó al final es el único que
+            quiere más. Sin popup, sin newsletter, sin contador. */}
+        <aside className="mt-16 border-t-2 border-foreground pt-8">
+          <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-muted-foreground">
+            Seguir
+          </p>
+          <p className="mt-3 max-w-[60ch] text-sm leading-relaxed text-foreground/90">
+            Si esto te sirvió, el{" "}
+            <a href="/rss.xml" className="link-ink text-primary">
+              feed RSS
+            </a>{" "}
+            te avisa cuando publico algo nuevo. Y en{" "}
+            <a
+              href="https://github.com/car9313"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="link-ink text-primary"
+            >
+              GitHub
+            </a>{" "}
+            está el resto de lo que hago.
+          </p>
+        </aside>
       </article>
     </div>
   );

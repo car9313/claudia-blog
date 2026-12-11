@@ -46,6 +46,8 @@ export const frontmatterSchema = z.object({
   image: z.string().trim().min(1).optional(),
   readTime: z.string().trim().min(1).optional(),
   published: z.boolean().optional(),
+  series: z.string().trim().min(1, "must not be blank").optional(),
+  seriesOrder: z.number().int().positive("must be a positive integer").optional(),
 });
 
 export type PostFrontmatter = z.infer<typeof frontmatterSchema>;

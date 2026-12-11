@@ -72,6 +72,18 @@ describe("PostIndex", () => {
 
     expect(html).not.toContain("<img");
   });
+
+  it("hints the destination with a decorative arrow and still opens one link", () => {
+    const html = render(<PostIndex posts={[makePost(1)]} />);
+
+    const arrow = html.match(/<span[^>]*index-row-arrow[^>]*>/)?.[0] ?? "";
+
+    expect(arrow).toContain('aria-hidden="true"');
+
+    // La flecha no es una puerta nueva: la fila sigue teniendo un solo enlace.
+    expect(html.match(/href="\/blog\//g)).toHaveLength(1);
+    expect(html).not.toContain("<button");
+  });
 });
 
 describe("PostsGrid empty state", () => {
@@ -79,5 +91,19 @@ describe("PostsGrid empty state", () => {
     const html = render(<PostsGrid posts={[]} />);
 
     expect(html).toContain("No hay artículos en esta categoría");
+  });
+});
+
+describe("series label in the index", () => {
+  it("names the series when the post belongs to one", () => {
+    const html = render(
+      <PostIndex posts={[{ ...makePost(1), series: "SafeImage", seriesOrder: 2 }]} />,
+    );
+
+    expect(html).toContain("Serie · SafeImage");
+  });
+
+  it("adds no series label to a standalone post", () => {
+    expect(render(<PostIndex posts={[makePost(1)]} />)).not.toContain("Serie ·");
   });
 });
