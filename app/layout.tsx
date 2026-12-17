@@ -1,5 +1,6 @@
 import { Metadata } from "next";
 import localFont from "next/font/local";
+import { ServiceWorkerRegister } from "@/components/service-worker-register";
 import { ThemeProvider } from "@/components/theme-provider";
 import { site } from "@/lib/site";
 
@@ -65,6 +66,7 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
+          <ServiceWorkerRegister />
           <a className="skip-link" href="#contenido">
             Saltar al contenido
           </a>
