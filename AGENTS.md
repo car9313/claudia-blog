@@ -75,6 +75,25 @@ The body must not add an `h1`. The page already renders `title` as the article's
 Markdown pipeline (`lib/markdown.tsx`) drops a leading `# Título` block and demotes every other body
 `h1` to `h2`. Subheadings start at `##`; the post files are not rewritten.
 
+### Adding a post: the build cache
+
+`lib/posts.server.ts` reads `content/posts` behind `unstable_cache` (tag `posts`, revalidate 60 s).
+A build that runs right after adding a `.md` file can reuse the previous data cache in `.next/cache`
+and generate pages only for the old posts: the new file is valid but absent from
+`.next/server/app/blog/`.
+
+Verify the count after `pnpm build`:
+
+```bash
+ls .next/server/app/blog/*.html | wc -l   # must match content/posts/*.md
+```
+
+If the numbers differ, drop the cache and rebuild:
+
+```bash
+rm -rf .next/cache && pnpm build
+```
+
 ## Site URL
 
 Absolute links (canonical, Open Graph, RSS, sitemap) come from `site.url` in `lib/site.ts`, resolved by
