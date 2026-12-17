@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React from "react";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ServiceWorkerRegister } from "./service-worker-register";
@@ -33,12 +33,21 @@ describe("ServiceWorkerRegister", () => {
     expect(register).toHaveBeenCalledWith("/sw.js");
   });
 
-  it("does not register the worker during development", () => {
+  it("unregisters an existing production worker during development", async () => {
     vi.stubEnv("NODE_ENV", "development");
-    const register = mockServiceWorker();
+    const unregister = vi.fn().mockResolvedValue(true);
+    const register = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(window.navigator, "serviceWorker", {
+      configurable: true,
+      value: {
+        register,
+        getRegistrations: vi.fn().mockResolvedValue([{ unregister }]),
+      },
+    });
 
     render(<ServiceWorkerRegister />);
 
+    await waitFor(() => expect(unregister).toHaveBeenCalledTimes(1));
     expect(register).not.toHaveBeenCalled();
   });
 
